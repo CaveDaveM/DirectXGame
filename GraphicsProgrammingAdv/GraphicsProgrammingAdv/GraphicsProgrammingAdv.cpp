@@ -6,6 +6,8 @@
 #include "PSOManager.hpp"
 #include "Mesh.hpp"
 #include "sstream"
+#include "StaticMesh.h"
+#include "Texture.hpp"
 
 extern "C" {
 	_declspec(dllexport) DWORD NvOptimusEnablement = 0x00000001;
@@ -15,8 +17,8 @@ struct alignas(16) ConstantBuffer1
 {
 	float time;
 };
-
-class clipspaceTriange
+/*class clipspaceTriange 
+#pragma clang diagnostic pop
 {
 	struct PRIM_VERTEX
 	{
@@ -25,11 +27,11 @@ class clipspaceTriange
 	};
 public:
 	
-	/*PRIM_VERTEX vertices[3] = {
+	PRIM_VERTEX vertices[3] = {
 		{ Vec3(0, 1.0f, 0),      Colour(0, 1.0f, 0) },
 		{ Vec3(-1.0f, -1.0f, 0), Colour(1.0f, 0, 0) },
 		{ Vec3(1.0f, -1.0f, 0),  Colour(0, 0, 1.0f) }
-	};*/
+	};#2#
 	
 	ID3D12Resource* vertexBuffer;
 	D3D12_VERTEX_BUFFER_VIEW vbView;
@@ -92,9 +94,10 @@ public:
 		core->getCommandList()->IASetVertexBuffers(0, 1, &vbView);
 		core->getCommandList()->DrawInstanced(3, 1, 0, 0);
 	}
-};
+};*/
 
-class ScreenPrimativeToDraw
+
+/*class ScreenPrimativeToDraw
 {
 public:
 	clipspaceTriange prim;
@@ -137,6 +140,19 @@ public:
 		core->getCommandList()->SetGraphicsRootConstantBufferView(1, cb->getGPUAddress(core->frameIndex()));
 		prim.draw(core);
 	}
+};*/
+inline static std::string read(std::string filename)
+{
+	std::ifstream file(filename);
+	std::stringstream buffer;
+	buffer << file.rdbuf();
+	return buffer.str();
+}
+
+struct GameObject
+{
+	Mesh* mesh;
+	Matrix world;
 };
 
 // Must match 'cbuffer staticMeshBuffer' in StaticVertexShader.txt
@@ -152,71 +168,121 @@ static ID3DBlob* compileShader(const std::string& source, const char* entry, con
 	ID3DBlob* blob = NULL;
 	ID3DBlob* status = NULL;
 	HRESULT hr = D3DCompile(source.c_str(), source.size(), NULL, NULL, NULL, entry, target, 0, 0, &blob, &status);
-	if (FAILED(hr))
-	{
-		MessageBoxA(NULL, status ? (char*)status->GetBufferPointer() : "Shader file missing or empty", entry, 0);
-		exit(0);
-	}
 	return blob;
 }
 
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow)
 {
+	const unsigned int maxObjects = 256;
+	
 	Window window;
 	window.CreateWindoww(800, 600, "My window");
 
 	GamesEngineeringBase::Timer timer;
 	Core core;
 	core.init(window.hwnd, 800, 600);
+	// ---- Constant buffer for W and VP (one slot per frame) ----
+	CBuffer cb;
+	cb.init(&core, sizeof(StaticMeshCB), 2, maxObjects);
+	StaticMeshCB cbData;
 
-	// ---- Plane geometry (uploads to the GPU, so do it before the loop) ----
+	Matrix p = Matrix::PerspectiveMatrix(90.0f * (float)M_PI / 180.0f, 800.0f / 600.0f, 0.1f, 100.0f);
+	
+	StaticModel Container;
+	Container.load(&core, "Models/Containers.gem"); // load once, after core is initialised
 	Cube cube;
 	cube.init(&core);
-	
 	Sphere sphere;
 	sphere.init(&core);
-
+	
+	std::vector<GameObject> objects;
+	objects.push_back({ &cube.mesh,   Matrix::translation(Vec3(-3, 1, 0)) });
+	objects.push_back({ &sphere.mesh, Matrix::translation(Vec3( 3, 1, 0)) });
+	
+	
+	
+	/*for (int i = 0; i < 5; i++)
+	{
+		objects.push_back({ &cube.mesh,
+			Matrix::translation(Vec3(-6.0f + i * 3.0f, 0, -5)) * Matrix::scaling(Vec3(0.5f, 0.5f, 0.5f)) });
+	}*/
 	// ---- Static mesh shaders + PSO ----
-	ID3DBlob* staticVS = compileShader(ScreenPrimativeToDraw::read("./StaticVertexShader.txt"), "VS", "vs_5_0");
-	ID3DBlob* staticPS = compileShader(ScreenPrimativeToDraw::read("./StaticPixelShader"), "PS", "ps_5_0");
+	
+	TextureManager textures;
+	textures.load(&core, "./Models/Textures/Blue_Base_color_alb.png");
+	
+	ID3DBlob* staticVS = compileShader(read("./StaticVertexShader.txt"), "VS", "vs_5_0");
+	ID3DBlob* staticPS = compileShader(read("./StaticPixelShader.txt"), "PS", "ps_5_0");
 	PSOManager psos;
 	psos.createPSO(&core, "StaticModel", staticVS, staticPS, VertexLayoutCache::getStaticLayout());
 
-	// ---- Constant buffer for W and VP (one slot per frame) ----
-	CBuffer cb;
-	cb.init(&core, sizeof(StaticMeshCB), 2);
-	StaticMeshCB cbData;
+	Vec3 camPos = Vec3(0.0f, 3.0f, -12.0f);
+	float yaw = 0.0f;
+	float pitch = 0.0f;
+	const float moveSpeed = 5.0f;
+	const float turnSpeed = 1.5f;    
 	
-
-	Matrix p = Matrix::PerspectiveMatrix(90.0f * (float)M_PI / 180.0f, 800.0f / 600.0f, 0.1f, 100.0f);
-	Matrix planeWorld;   // identity: plane at the origin
 	float t = 0.0f;
-
 	while (1) {
 		window.processMessages();
-		if (window.keys[VK_ESCAPE])
-		{
-			break;
-		}
+		if (window.keys[VK_ESCAPE]) break;
+		
+		float dt = timer.dt();   // call once per frame: dt() resets the timer
+		t += dt;
 
-		t += timer.dt();
+		// Turn with the arrow keys
+		if (window.keys[VK_LEFT])  yaw   -= turnSpeed * dt;
+		if (window.keys[VK_RIGHT]) yaw   += turnSpeed * dt;
+		if (window.keys[VK_UP])    pitch += turnSpeed * dt;
+		if (window.keys[VK_DOWN])  pitch -= turnSpeed * dt;
+		pitch = max(-1.5f, min(1.5f, pitch));   // don't look straight up/down
 
-		// Rotating camera (Geometry slides, page 25)
-		Vec3 from = Vec3(10 * cosf(t), 5, 10 * sinf(t));
-		Matrix v = Matrix::lookAt(from, Vec3(0, 1, 0), Vec3(0, 1, 0));
+		// Direction vectors from the angles
+		Vec3 worldUp = Vec3(0, 1, 0);
+		Vec3 forward = Vec3(sinf(yaw) * cosf(pitch), sinf(pitch), cosf(yaw) * cosf(pitch));
+		Vec3 right   = Cross(worldUp, forward).normalize();
 
-		cbData.W = planeWorld;
-		cbData.VP = p * v;   // P * V: column-vector convention, same as the rasterizer
+		// Move with WASD + Q/E
+		float speed = moveSpeed * dt;
+		if (window.keys[VK_SHIFT]) speed *= 3.0f;   // hold Shift to go faster
+		if (window.keys['W']) camPos += forward * speed;
+		if (window.keys['S']) camPos -= forward * speed;
+		if (window.keys['D']) camPos += right * speed;
+		if (window.keys['A']) camPos -= right * speed;
+		if (window.keys['E']) camPos += worldUp * speed;
+		if (window.keys['Q']) camPos -= worldUp * speed;
+
+		Matrix v = Matrix::lookAt(camPos, camPos + forward, worldUp);
+		cbData.VP = p * v;
+		// Example of animating one object: spin the first cube in place
+		objects[0].world = Matrix::translation(Vec3(-3, 1, 0)) * Matrix::rotateY(t);
 
 		core.beginFrame();
 		core.beginRenderPass();
 		psos.bind(&core, "StaticModel");
+		psos.updateTexturePS(&core, "StaticModel", "tex",
+			textures.find("./Models/Textures/Blue_Base_color_alb.png"));
+		
+		int slot = textures.find("./Models/Textures/Blue_Base_color_alb.png");
+		if (slot >= 0)
+		{
+			D3D12_GPU_DESCRIPTOR_HANDLE h = core.srvHeap.gpuHandle;
+			h.ptr += (UINT64)slot * core.srvHeap.incrementSize;
+			core.getCommandList()->SetGraphicsRootDescriptorTable(2, h);
+		}
 
-		cb.update(&cbData, sizeof(StaticMeshCB), core.frameIndex());
-		// Root parameter 0 = CBV b0, vertex shader (set up in Core::init)
-		core.getCommandList()->SetGraphicsRootConstantBufferView(0, cb.getGPUAddress(core.frameIndex()));
-
-		cube.draw(&core);
+		cb.beginFrame(core.frameIndex());
+		for (GameObject& obj : objects)
+		{
+			cbData.W = obj.world;
+			core.getCommandList()->SetGraphicsRootConstantBufferView(0, cb.push(&cbData, sizeof(StaticMeshCB)));
+			obj.mesh->draw(&core);
+		}
+		Matrix world;
+		world = Matrix::scaling(Vec3(0.01f, 0.01f, 0.01f));
+		cbData.W = world;
+		core.getCommandList()->SetGraphicsRootConstantBufferView(0, cb.push(&cbData, sizeof(StaticMeshCB)));
+		Container.draw(&core);
 		core.finishFrame();
 	}
 	core.flushGraphicsQueue();

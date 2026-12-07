@@ -10,7 +10,7 @@
 #pragma comment(lib, "dxgi")
 #pragma comment(lib, "d3dcompiler.lib")
 
-class Core;
+
 
 class Barrier {
 public:
@@ -50,10 +50,41 @@ public:
 		if (fence) fence->Release();
 	}
 };
-
+class DescriptorHeap
+{
+public:
+	ID3D12DescriptorHeap* heap = nullptr;
+	D3D12_CPU_DESCRIPTOR_HANDLE cpuHandle;
+	D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle;
+	unsigned int incrementSize = 0;
+	int used = 0;
+	
+	void init(ID3D12Device5* device, int num)
+	{
+		D3D12_DESCRIPTOR_HEAP_DESC uavcbvHeapDesc = {};
+		uavcbvHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
+		uavcbvHeapDesc.NumDescriptors = num;
+		uavcbvHeapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
+		device->CreateDescriptorHeap(&uavcbvHeapDesc, IID_PPV_ARGS(&heap));
+		cpuHandle = heap->GetCPUDescriptorHandleForHeapStart();
+		gpuHandle = heap->GetGPUDescriptorHandleForHeapStart();
+		incrementSize = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+		used = 0;
+	}
+	
+	D3D12_CPU_DESCRIPTOR_HANDLE getNextCPUHandle()
+	{
+		if (used > 0)
+		{
+			cpuHandle.ptr += incrementSize;
+		}
+		used++;
+		return cpuHandle;
+	}
+};
  
 class Core
-{
+{	
 public:
  
 	ID3D12Device5* device;
@@ -80,7 +111,8 @@ public:
 	
 	//shader stuff
 	ID3D12RootSignature* rootSignature;
- 
+	DescriptorHeap srvHeap;
+	
 	void init(HWND hwnd, int _width, int _height) {
 #ifdef _DEBUG
 		// Debug layer: prints the exact reason for D3D12 errors to the Output window
@@ -233,6 +265,9 @@ public:
 		scissorRect.top = 0;
 		scissorRect.right = _width;
 		scissorRect.bottom = _height;
+
+		srvHeap.init(device, 16384);
+		
 		//shader stuff
 		
 		std::vector<D3D12_ROOT_PARAMETER> parameters;
@@ -250,11 +285,42 @@ public:
 		rootParameterCBPS.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
 		parameters.push_back(rootParameterCBPS);
 		
+		D3D12_DESCRIPTOR_RANGE srvRange = {};
+		srvRange.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
+		srvRange.NumDescriptors = 8;      // number of SRVs (t0-t7)
+		srvRange.BaseShaderRegister = 0;  // starting at t0
+		srvRange.RegisterSpace = 0;
+		srvRange.OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
+
+		D3D12_ROOT_PARAMETER rootParameterTex = {};
+		rootParameterTex.ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+		rootParameterTex.DescriptorTable.NumDescriptorRanges = 1;
+		rootParameterTex.DescriptorTable.pDescriptorRanges = &srvRange;
+		rootParameterTex.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+		parameters.push_back(rootParameterTex);
+		
+		D3D12_STATIC_SAMPLER_DESC staticSampler = {};
+		staticSampler.Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR ;
+		staticSampler.AddressU = D3D12_TEXTURE_ADDRESS_MODE_WRAP ;
+		staticSampler.AddressV = D3D12_TEXTURE_ADDRESS_MODE_WRAP ;
+		staticSampler.AddressW = D3D12_TEXTURE_ADDRESS_MODE_WRAP ;
+		staticSampler.MipLODBias = 0;
+		staticSampler.MaxAnisotropy = 1;
+		staticSampler.ComparisonFunc = D3D12_COMPARISON_FUNC_ALWAYS ;
+		staticSampler.BorderColor = D3D12_STATIC_BORDER_COLOR_OPAQUE_BLACK ;
+		staticSampler.MinLOD = 0.0f;
+		staticSampler.MaxLOD = D3D12_FLOAT32_MAX ;
+		staticSampler.ShaderRegister = 0;
+		staticSampler.RegisterSpace = 0;
+		staticSampler.ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL ;
+		
 		D3D12_ROOT_SIGNATURE_DESC desc = {};
 		desc.NumParameters = parameters.size();
 		desc.pParameters = &parameters[0];
 		desc.Flags = D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
-
+		desc.NumStaticSamplers = 1;
+		desc.pStaticSamplers = &staticSampler;
+		
 		ID3DBlob* serialized;
 		ID3DBlob* error;
 		D3D12SerializeRootSignature(&desc, D3D_ROOT_SIGNATURE_VERSION_1, &serialized, &error);
@@ -265,6 +331,7 @@ public:
 	}
 	void beginRenderPass()
 	{
+		getCommandList()->SetDescriptorHeaps(1, &srvHeap.heap);
 		getCommandList()->RSSetViewports(1, &viewport);
 		getCommandList()->RSSetScissorRects(1, &scissorRect);
 		getCommandList()->SetGraphicsRootSignature(rootSignature);
@@ -377,6 +444,7 @@ public:
 	{
 		return swapchain->GetCurrentBackBufferIndex();
 	}
+	
 };
  
 class CBuffer
@@ -385,17 +453,22 @@ public:
 	ID3D12Resource* constantBuffer;
 	unsigned char* buffer;
 	unsigned int cbSizeInBytes;
+	unsigned int slotsPerFrame = 0;  
+	unsigned int currentFrame = 0;
+	unsigned int nextSlot = 0;
 	
-	void init(Core* core, unsigned int sizeInBytes, int frames)
+	void init(Core* core, unsigned int sizeInBytes, int frames, unsigned int maxDrawPerFrame = 1)
 	{
 		cbSizeInBytes = (sizeInBytes + 255) & ~255;
+		slotsPerFrame = maxDrawPerFrame;
+		
 		HRESULT hr;
 		D3D12_HEAP_PROPERTIES heapprops = {};
 		heapprops.Type = D3D12_HEAP_TYPE_UPLOAD;
 		heapprops.CreationNodeMask = 1;
 		heapprops.VisibleNodeMask = 1;
 		D3D12_RESOURCE_DESC cbDesc = {};
-		cbDesc.Width = cbSizeInBytes * frames;
+		cbDesc.Width = (UINT64)cbSizeInBytes * slotsPerFrame * frames;
 		cbDesc.Height = 1;
 		cbDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
 		cbDesc.DepthOrArraySize = 1;
@@ -406,6 +479,20 @@ public:
 		hr = core->device->CreateCommittedResource(&heapprops, D3D12_HEAP_FLAG_NONE, &cbDesc,
 			D3D12_RESOURCE_STATE_GENERIC_READ, NULL, __uuidof(ID3D12Resource), (void**)&constantBuffer);
 		hr = constantBuffer->Map(0, NULL, (void**)&buffer);
+	}
+	
+	void beginFrame(int frame)
+	{
+		currentFrame = frame;
+		nextSlot = 0;
+	}
+	
+	D3D12_GPU_VIRTUAL_ADDRESS push(const void* data, unsigned int sizeInBytes)
+	{
+		unsigned int offset = (currentFrame * slotsPerFrame + nextSlot) * cbSizeInBytes;
+		memcpy(buffer + offset, data, sizeInBytes);
+		nextSlot++;
+		return constantBuffer->GetGPUVirtualAddress() + offset;
 	}
 	
 	void update(void* data, unsigned int sizeInBytes, int frame)

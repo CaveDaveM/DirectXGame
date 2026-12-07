@@ -11,10 +11,10 @@ public:
 	int width;
 	int height;
 
-	bool keys[256] = {};        // FIX: zero-initialise (was random garbage)
+	bool keys[256] = {};
 	/*	int mousex;
 		int mousey;*/
-	bool mouseButtons[3] = {};  // FIX: zero-initialise
+	bool mouseButtons[3] = {};
 
 	void processMessages();
 	void updateMouse(int x, int y);

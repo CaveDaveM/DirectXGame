@@ -3,6 +3,8 @@
 #include <d3dcommon.h>
 #include <string>
 #include <unordered_map>
+#include <map>
+#include <d3d12shader.h> 
 
 #include "Core.h"
 
@@ -11,6 +13,7 @@ class PSOManager
 public: 
 	
     std::unordered_map<std::string, ID3D12PipelineState*> psos;
+    std::unordered_map<std::string, std::map<std::string, int>> textureBindPoints;
 	
     void createPSO(Core* core, std::string name, ID3DBlob *vs, ID3DBlob *ps, D3D12_INPUT_LAYOUT_DESC layout)
     {
@@ -19,6 +22,8 @@ public:
         {
             return;
         }
+        reflectTextures(name, ps);
+        
         D3D12_GRAPHICS_PIPELINE_STATE_DESC desc = {};
         desc.InputLayout = layout;
         desc.pRootSignature = core->rootSignature;
@@ -72,6 +77,33 @@ public:
         ID3D12PipelineState* pso;
         HRESULT hr = core->device->CreateGraphicsPipelineState(&desc, IID_PPV_ARGS(&pso));
         psos.insert({ name , pso});
+    }
+    
+    void reflectTextures(std::string name, ID3DBlob* ps)
+    {
+        ID3D12ShaderReflection* reflection = NULL;
+        D3DReflect(ps->GetBufferPointer(), ps->GetBufferSize(), IID_PPV_ARGS(&reflection));
+        D3D12_SHADER_DESC desc;
+        reflection->GetDesc(&desc);
+
+        for (int i = 0; i < desc.BoundResources; i++)
+        {
+            D3D12_SHADER_INPUT_BIND_DESC bindDesc;
+            reflection->GetResourceBindingDesc(i, &bindDesc);
+            if (bindDesc.Type == D3D_SIT_TEXTURE)
+            {
+                textureBindPoints[name].insert({ bindDesc.Name, bindDesc.BindPoint });
+            }
+        }
+        reflection->Release();
+    }
+    
+    void updateTexturePS(Core* core, std::string name, std::string textureName, int heapOffset)
+    {
+        UINT bindPoint = textureBindPoints[name][textureName];
+        D3D12_GPU_DESCRIPTOR_HANDLE handle = core->srvHeap.gpuHandle;
+        handle.ptr = handle.ptr + (UINT64)(heapOffset - bindPoint) * (UINT64)core->srvHeap.incrementSize;
+        core->getCommandList()->SetGraphicsRootDescriptorTable(2, handle);
     }
     
     void bind(Core* core, std::string name) {

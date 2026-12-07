@@ -146,14 +146,32 @@
   <ItemGroup>
     <ClInclude Include="Core.h" />
     <ClInclude Include="GamesEngineeringBase.h" />
+    <ClInclude Include="GEMLoader.h" />
     <ClInclude Include="Maths.hpp" />
     <ClInclude Include="Mesh.hpp" />
     <ClInclude Include="PSOManager.hpp" />
+    <ClInclude Include="StaticMesh.h" />
+    <ClInclude Include="stb_image.h" />
+    <ClInclude Include="Texture.hpp" />
     <ClInclude Include="Window.hpp" />
   </ItemGroup>
   <ItemGroup>
+    <Content Include="Models\acacia_003.gem" />
+    <Content Include="Models\Containers.gem" />
+    <Content Include="Models\Textures\Blue_Base_color_alb.png" />
+    <Content Include="Models\Textures\Blue_Base_color_nh.png" />
+    <Content Include="Models\Textures\Blue_Base_color_rmax.png" />
+    <Content Include="Models\Textures\Green_Base_color_alb.png" />
+    <Content Include="Models\Textures\Green_Base_color_nh.png" />
+    <Content Include="Models\Textures\Green_Base_color_rmax.png" />
+    <Content Include="Models\Textures\Red_Base_color_alb.png" />
+    <Content Include="Models\Textures\Red_Base_color_nh.png" />
+    <Content Include="Models\Textures\Red_Base_color_rmax.png" />
+    <Content Include="Models\Textures\White_Base_color_alb.png" />
+    <Content Include="Models\Textures\White_Base_color_nh.png" />
+    <Content Include="Models\Textures\White_Base_color_rmax.png" />
     <Content Include="PixelShader.txt" />
-    <Content Include="StaticPixelShader" />
+    <Content Include="StaticPixelShader.txt" />
     <Content Include="StaticVertexShader.txt" />
     <Content Include="VertexShader.txt" />
   </ItemGroup>
