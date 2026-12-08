@@ -144,6 +144,7 @@
     <ClCompile Include="Window.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Animation.hpp" />
     <ClInclude Include="Core.h" />
     <ClInclude Include="GamesEngineeringBase.h" />
     <ClInclude Include="GEMLoader.h" />
@@ -156,6 +157,7 @@
     <ClInclude Include="Window.hpp" />
   </ItemGroup>
   <ItemGroup>
+    <Content Include="AnimationVertexShader.txt" />
     <Content Include="Models\acacia_003.gem" />
     <Content Include="Models\Containers.gem" />
     <Content Include="Models\Textures\Blue_Base_color_alb.png" />
