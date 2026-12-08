@@ -124,7 +124,7 @@ public:
         int frame = 0;
         float interpolationFact = 0;
         animation->calcFrame(name, t, frame, interpolationFact);
-        for (int i = 0; i < animation->bonesSize(); i++)
+        for (int i = 0; i < animation->skeleton.bones.size(); i++)
         {
             matrices[i] = animation->interpolateBoneToGlobal(name, matrices, frame, interpolationFact, i);
         }

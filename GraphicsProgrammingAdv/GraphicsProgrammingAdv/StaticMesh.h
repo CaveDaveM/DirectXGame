@@ -6,17 +6,20 @@
 #include <vector>
 #include "GEMLoader.h"
 #include "Mesh.hpp"   // wherever Mesh and STATIC_VERTEX are declared
+#include "Shader.hpp"
+#include "Texture.hpp"
 
 class StaticModel
 {
 public:
     std::vector<Mesh*> meshes;
+    std::vector<int> textureSlots;
 
     StaticModel() = default;
     StaticModel(const StaticModel&) = delete;            // stops accidental double-delete
     StaticModel& operator=(const StaticModel&) = delete;
 
-    void load(Core* core, const std::string& filename)
+    void load(Core* core, const std::string& filename, TextureManager* texture)
     {
         GEMLoader::GEMModelLoader loader;
         std::vector<GEMLoader::GEMMesh> gemmeshes;
@@ -26,7 +29,6 @@ public:
         {
             std::vector<STATIC_VERTEX> vertices;
             vertices.reserve(gm.verticesStatic.size());
-
             for (const auto& gv : gm.verticesStatic)
             {
                 STATIC_VERTEX v;
@@ -41,18 +43,30 @@ public:
             Mesh* mesh = new Mesh();
             mesh->init(core, vertices, gm.indices);
             meshes.push_back(mesh);
+            
+            std::string albedo = gm.material.find("albedo").getValue();
+            textureSlots.push_back(texture->load(core,albedo));
         }
     }
 
-    void draw(Core* core)
+    void draw(Core* core, ShaderManager* shaders, const std::string& shaderName = "StaticModel")
     {
-        for (Mesh* m : meshes)
-            m->draw(core);
+        for (int i = 0; i < meshes.size(); i++)
+        {
+            if (textureSlots[i] >= 0)
+            {
+                shaders->updateTexturePS(core, shaderName, "tex", textureSlots[i]);
+            }
+            meshes[i]->draw(core);
+        }
     }
 
     ~StaticModel()
     {
         for (Mesh* m : meshes)
-            delete m;   // if Mesh has a cleanup()/free() for its GPU buffers, call that first
+        {
+            m->free();   // release the GPU vertex/index buffers
+            delete m;
+        }
     }
 };
