@@ -151,6 +151,14 @@ class Mesh
         core->getCommandList()->DrawIndexedInstanced(numMeshIndices, 1, 0, 0, 0);
     }
     
+    void drawInstanced(Core* core, unsigned int instanceCount)
+    {
+        core->getCommandList()->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+        core->getCommandList()->IASetVertexBuffers(0, 1, &vbView);
+        core->getCommandList()->IASetIndexBuffer(&ibView);
+        core->getCommandList()->DrawIndexedInstanced(numMeshIndices, instanceCount, 0, 0, 0);        
+    }
+    
     void free()
     {
         if (vertexBuffer) { vertexBuffer->Release(); vertexBuffer = NULL; }

@@ -148,6 +148,7 @@
     <ClInclude Include="Core.h" />
     <ClInclude Include="GamesEngineeringBase.h" />
     <ClInclude Include="GEMLoader.h" />
+    <ClInclude Include="Grass.hpp" />
     <ClInclude Include="Maths.hpp" />
     <ClInclude Include="Mesh.hpp" />
     <ClInclude Include="PSOManager.hpp" />
@@ -175,8 +176,8 @@
     <Content Include="Models\Textures\White_Base_color_nh.png" />
     <Content Include="Models\Textures\White_Base_color_rmax.png" />
     <Content Include="PixelShader.txt" />
-    <Content Include="StaticPixelShader.txt" />
-    <Content Include="StaticVertexShader.txt" />
+    <Content Include="StaticPixelShader.HLSL" />
+    <Content Include="StaticVertexShader.HLSL" />
     <Content Include="VertexShader.txt" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

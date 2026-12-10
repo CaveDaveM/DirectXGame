@@ -6,6 +6,7 @@
 #include "GamesEngineeringBase.h"
 #include "PSOManager.hpp"
 #include "Mesh.hpp"
+#include "Grass.hpp"
 #include "sstream"
 #include "StaticMesh.h"
 #include "Texture.hpp"
@@ -140,13 +141,6 @@ public:
 		prim.draw(core);
 	}
 };*/
-inline static std::string read(std::string filename)
-{
-	std::ifstream file(filename);
-	std::stringstream buffer;
-	buffer << file.rdbuf();
-	return buffer.str();
-}
 
 struct GameObject
 {
@@ -162,15 +156,6 @@ struct alignas(16) StaticMeshCB
 	Matrix W;
 	Matrix VP;
 };
-
-// Compiles one shader and shows the compiler error if it fails
-static ID3DBlob* compileShader(const std::string& source, const char* entry, const char* target)
-{
-	ID3DBlob* blob = NULL;
-	ID3DBlob* status = NULL;
-	HRESULT hr = D3DCompile(source.c_str(), source.size(), NULL, NULL, NULL, entry, target, 0, 0, &blob, &status);
-	return blob;
-}
 
 class AnimatedModelClass
 {
@@ -246,44 +231,19 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 	StaticMeshCB cbData;
 
 	Matrix p = Matrix::PerspectiveMatrix(90.0f * (float)M_PI / 180.0f, 800.0f / 600.0f, 0.1f, 100.0f);
-		
-	/*
-	StaticModel Container;
-	Container.load(&core, "Models/Containers.gem"); // load once, after core is initialised
-	*/
-	
-	/*
-	std::vector<GameObject> objects;
-	objects.push_back({ &Container,
-		Matrix::translation(Vec3(-3, 1, 0)),
-		Vec3{0.01f,0.01f,0.01f}});
-		*/
-	
-	// ---- Static mesh shaders + PSO ----
-	
 	
 	TextureManager textures;
 	textures.load(&core, "./Models/Textures/Blue_Base_color_alb.png");
 	
 	
 	ShaderManager shaders;
-	shaders.load(&core, "StaticModel", "StaticVertexShader.txt", "StaticPixelShader.txt",
+	shaders.load(&core, "StaticModel", "StaticVertexShader.HLSL", "StaticPixelShader.HLSL",
 		VertexLayoutCache::getStaticLayout());
-	/*
-	ID3DBlob* staticVS = compileShader(read("./StaticVertexShader.txt"), "VS", "vs_5_0");
-	ID3DBlob* staticPS = compileShader(read("./StaticPixelShader.txt"), "PS", "ps_5_0");
-	PSOManager psos;
-	psos.createPSO(&core, "StaticModel", staticVS, staticPS, VertexLayoutCache::getStaticLayout());
-	*/
-	
-	
-	//ID3DBlob* animateVS = compileShader(read("./AnimateVertexShader.txt"), "VS", "vs_5_0");
-	
-	//PSOManager Animpsos;
-	//Animpsos.createPSO(&core, "AnimateModel", animateVS, staticPS, VertexLayoutCache::getAnimatedLayout());
 	
 	StaticModel container;
 	container.load(&core, "./Models/Containers.gem", &textures);
+	Grass grasstest;
+	grasstest.init(&core);
 
 	std::vector<GameObject> objects;
 	objects.push_back({ &container,
@@ -333,32 +293,9 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
 		core.beginFrame();
 		core.beginRenderPass();
-		/*psos.bind(&core, "StaticModel");
-		psos.updateTexturePS(&core, "StaticModel", "tex",
-			textures.find("./Models/Textures/Blue_Base_color_alb.png"));*/
-		
-		
-		
-		/*int slot = textures.find("./Models/Textures/Blue_Base_color_alb.png");
-		if (slot >= 0)
-		{
-			D3D12_GPU_DESCRIPTOR_HANDLE h = core.srvHeap.gpuHandle;
-			h.ptr += (UINT64)slot * core.srvHeap.incrementSize;
-			core.getCommandList()->SetGraphicsRootDescriptorTable(2, h);
-		}
 
-		Matrix world;
-		cb.beginFrame(core.frameIndex());
-		for (GameObject& obj : objects)
-		{
-			world = Matrix::scaling(obj.ObjectScale);
-			cbData.W = world;
-			core.getCommandList()->SetGraphicsRootConstantBufferView(0, cb.push(&cbData, sizeof(StaticMeshCB)));
-			obj.mesh->draw(&core);
-		}*/
 		
 		shaders.apply(&core, "StaticModel");
-
 		cb.beginFrame(core.frameIndex());
 		for (GameObject& obj : objects)
 		{
@@ -366,6 +303,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 			core.getCommandList()->SetGraphicsRootConstantBufferView(0, cb.push(&cbData, sizeof(StaticMeshCB)));
 			obj.mesh->draw(&core, &shaders);
 		}
+		
+		cbData.W = Matrix::scaling(Vec3(3, 3, 3));
+		core.getCommandList()->SetGraphicsRootConstantBufferView(0, cb.push(&cbData, sizeof(StaticMeshCB)));
+		grasstest.blade.draw(&core);
+		
 		core.finishFrame();
 	}
 	core.flushGraphicsQueue();

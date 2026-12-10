@@ -55,7 +55,14 @@ public:
         ID3DBlob* errors = nullptr;
         HRESULT hr = D3DCompileFromFile(wfilename.c_str(), NULL,
             D3D_COMPILE_STANDARD_FILE_INCLUDE,   
-            entry, target, NULL, 0, &blob, &errors);        
+            entry, target, NULL, 0, &blob, &errors);     
+        if (FAILED(hr))
+        {
+            std::string msg = errors ? (char*)errors->GetBufferPointer()
+                                     : ("Could not open shader file: " + filename);
+            MessageBoxA(nullptr, msg.c_str(), "Shader compile failed", 0);
+            exit(1);
+        }
         return blob;
     }
     
