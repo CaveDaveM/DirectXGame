@@ -220,11 +220,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 	const unsigned int maxObjects = 256;
 	
 	Window window;
-	window.CreateWindoww(800, 600, "My window");
+	window.CreateWindoww(1980, 1080, "My window");
 
 	GamesEngineeringBase::Timer timer;
 	Core core;
-	core.init(window.hwnd, 800, 600);
+	core.init(window.hwnd, 1980, 1080);
 	// ---- Constant buffer for W and VP (one slot per frame) ----
 	CBuffer cb;
 	cb.init(&core, sizeof(StaticMeshCB), 2, maxObjects);
@@ -237,13 +237,23 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 	
 	
 	ShaderManager shaders;
-	shaders.load(&core, "StaticModel", "StaticVertexShader.HLSL", "StaticPixelShader.HLSL",
+		shaders.load(&core,
+		"StaticModel",
+		"StaticVertexShader.HLSL",
+		"StaticPixelShader.HLSL",
+		VertexLayoutCache::getStaticLayout());
+	
+	shaders.load(&core, 
+		"Grass",
+		"GrassVertexShader.HLSL",
+		"GrassPixelShader.HLSL",
 		VertexLayoutCache::getStaticLayout());
 	
 	StaticModel container;
 	container.load(&core, "./Models/Containers.gem", &textures);
-	Grass grasstest;
-	grasstest.init(&core);
+	
+	Grass grass;
+	grass.init(&core, &shaders);
 
 	std::vector<GameObject> objects;
 	objects.push_back({ &container,
@@ -304,9 +314,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 			obj.mesh->draw(&core, &shaders);
 		}
 		
-		cbData.W = Matrix::scaling(Vec3(3, 3, 3));
-		core.getCommandList()->SetGraphicsRootConstantBufferView(0, cb.push(&cbData, sizeof(StaticMeshCB)));
-		grasstest.blade.draw(&core);
+		grass.draw(&core, &shaders, cbData.VP,t);
 		
 		core.finishFrame();
 	}
