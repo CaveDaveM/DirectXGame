@@ -75,7 +75,7 @@ PS_INPUT VS(VS_INPUT input, uint id: SV_InstanceID)
     p.y  = max(p.y, 0.0);
     
     float groundY = groundHeight + terrainHeight(rootXZ);
-    float3 worldPos = float3(rootXZ.x, groundHeight, rootXZ.y) + p;
+    float3 worldPos = float3(rootXZ.x, groundY, rootXZ.y) + p;
     
     PS_INPUT output;
 

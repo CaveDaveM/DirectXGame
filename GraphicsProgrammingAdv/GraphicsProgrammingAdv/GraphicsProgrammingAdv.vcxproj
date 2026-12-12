@@ -172,6 +172,7 @@
     <Content Include="Models\Textures\Green_Base_color_alb.png" />
     <Content Include="Models\Textures\Green_Base_color_nh.png" />
     <Content Include="Models\Textures\Green_Base_color_rmax.png" />
+    <Content Include="Models\Textures\ground_albedo_2048.png" />
     <Content Include="Models\Textures\Red_Base_color_alb.png" />
     <Content Include="Models\Textures\Red_Base_color_nh.png" />
     <Content Include="Models\Textures\Red_Base_color_rmax.png" />

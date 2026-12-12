@@ -9,6 +9,7 @@
 #include "Grass.hpp"
 #include "sstream"
 #include "StaticMesh.h"
+#include "Terrain.hpp"
 #include "Texture.hpp"
 
 extern "C" {
@@ -234,6 +235,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 	
 	TextureManager textures;
 	textures.load(&core, "./Models/Textures/Blue_Base_color_alb.png");
+	int GroundTexture = textures.load(&core, "./Models/Textures/ground_albedo_2048.png");
 	
 	
 	ShaderManager shaders;
@@ -251,6 +253,9 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 	
 	StaticModel container;
 	container.load(&core, "./Models/Containers.gem", &textures);
+	
+	Terrain terrain;
+	terrain.init(&core, -25.0f, -25.0f, 50.0f, 100);
 	
 	Grass grass;
 	grass.init(&core, &shaders);
@@ -308,11 +313,12 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 		cb.beginFrame(core.frameIndex());
 		for (GameObject& obj : objects)
 		{
-			cbData.W = obj.world * Matrix::scaling(obj.ObjectScale);
+			/*cbData.W = obj.world * Matrix::scaling(obj.ObjectScale);
 			core.getCommandList()->SetGraphicsRootConstantBufferView(0, cb.push(&cbData, sizeof(StaticMeshCB)));
-			obj.mesh->draw(&core, &shaders);
+			obj.mesh->draw(&core, &shaders);*/
 		}
-		
+		Matrix w = Matrix();
+		terrain.draw(&core,&shaders, GroundTexture ,cbData.VP, w);
 		grass.draw(&core, &shaders, cbData.VP,t);
 		
 		core.finishFrame();
