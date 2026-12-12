@@ -303,7 +303,6 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
 		core.beginFrame();
 		core.beginRenderPass();
-
 		
 		shaders.apply(&core, "StaticModel");
 		cb.beginFrame(core.frameIndex());

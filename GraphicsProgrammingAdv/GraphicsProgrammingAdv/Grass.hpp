@@ -31,7 +31,7 @@ public:
         data.fieldMin[1]  = -25.0f;   // plane covers x,z in [-25, 25]
         data.fieldSize[0] =  50.0f;  
         data.fieldSize[1] =  50.0f;
-        data.bladesPerRow = 250;                                    // 250 x 250 = 62,500 blades
+        data.bladesPerRow = 500.0f;                                    // 250 x 250 = 62,500 blades
         data.groundHeight = 0.0f;
         data.bladeHeight  = 0.6f;
         data.windDir[0]   = 1.0f;   
@@ -46,6 +46,13 @@ public:
     {
         data.VP = vp;
         data.time = time;
+        
+        float len = sqrtf(data.windDir[0] * data.windDir[0] + data.windDir[1] * data.windDir[1]);
+        if (len > 0.0f)
+        {
+            data.windDir[0] /= len;
+            data.windDir[1] /= len;
+        }
         
         shader->apply(core,"Grass");
         

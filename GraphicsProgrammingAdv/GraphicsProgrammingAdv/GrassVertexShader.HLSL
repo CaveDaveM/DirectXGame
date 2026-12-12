@@ -31,6 +31,13 @@ float hashf(float2 p)
     return frac(p.x * p.y);
 };
 
+
+float terrainHeight(float2 terrain)
+{
+    float height = 1.5 * sin(terrain.x * 0.15) * cos(terrain.y * 0.15);
+    return height;
+}
+
 PS_INPUT VS(VS_INPUT input, uint id: SV_InstanceID)
 {
     float2 cell = float2(id % bladesPerRow, id / bladesPerRow);
@@ -46,20 +53,34 @@ PS_INPUT VS(VS_INPUT input, uint id: SV_InstanceID)
     float height = bladeHeight * lerp(0.6,1.3,r3);
     float3 p = input.Pos * height;
     // now come the random rotation fo y
-    float s;
-    float c;
-    sincos(r2 * 6.2831853, s, c);
-    p = float3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z);
+    float rSin;
+    float rCos;
     
-    float3 n = input.Normal;
-    n = float3(c * n.x + s * n.z, n.y, -s * n.x + c * n.z);    
+    //rotation around y 
+    sincos(r2 * 6.1273212, rSin, rCos);
+    p = float3(rCos * p.x + rSin * p.z, p.y, -rSin * p.x + rCos * p.z);
     
+    // same thing as y but with normals 
+    float3 rNorm = input.Normal;
+    rNorm = float3(rCos * rNorm.x + rSin * rNorm.z, rNorm.y, -rSin * rNorm.x + rCos * rNorm.z);    
+    
+    float tip = input.TexCoords.y;
+    float phase   = dot(rootXZ, windDir) * 0.35 - time * 1.7;
+    float gust    = sin(phase) * 0.5 + 0.5;
+    float bend = (gust) * windStrength * height * tip * tip;
+    p.xz += windDir * bend;
+    
+    float L = max(height * tip, 0.001);
+    p.y -= (bend * bend) / (2.0 * L);
+    p.y  = max(p.y, 0.0);
+    
+    float groundY = groundHeight + terrainHeight(rootXZ);
     float3 worldPos = float3(rootXZ.x, groundHeight, rootXZ.y) + p;
     
     PS_INPUT output;
 
     output.Pos = mul(float4(worldPos, 1.0), VP);
-    output.Normal = n;
+    output.Normal = rNorm;
     output.TexCoords = input.TexCoords;
     return output;
 };
