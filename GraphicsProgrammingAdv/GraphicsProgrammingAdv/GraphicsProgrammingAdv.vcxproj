@@ -149,11 +149,13 @@
     <ClInclude Include="GamesEngineeringBase.h" />
     <ClInclude Include="GEMLoader.h" />
     <ClInclude Include="Grass.hpp" />
+    <ClInclude Include="Light.hpp" />
     <ClInclude Include="Maths.hpp" />
     <ClInclude Include="Mesh.hpp" />
     <ClInclude Include="PSOManager.hpp" />
     <ClInclude Include="Scene.hpp" />
     <ClInclude Include="Shader.hpp" />
+    <ClInclude Include="Skybox.hpp" />
     <ClInclude Include="StaticMesh.h" />
     <ClInclude Include="stb_image.h" />
     <ClInclude Include="Terrain.hpp" />

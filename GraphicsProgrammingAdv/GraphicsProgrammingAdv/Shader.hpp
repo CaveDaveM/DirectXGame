@@ -16,13 +16,14 @@ public:
 
     void init(Core* core, PSOManager* psos, const std::string& shaderName, 
         const std::string& VSname, const std::string& PSname,
-        const D3D12_INPUT_LAYOUT_DESC& layout)
+        const D3D12_INPUT_LAYOUT_DESC& layout, D3D12_COMPARISON_FUNC depthFunc = D3D12_COMPARISON_FUNC_LESS,
+        D3D12_DEPTH_WRITE_MASK depthWrite = D3D12_DEPTH_WRITE_MASK_ALL, BOOL depthClip = TRUE)
     {
         name = shaderName;
         vertexShaderBlob = compileShader(VSname,"VS", "vs_5_0");
         pixelShaderBlob = compileShader(PSname,"PS", "ps_5_0");
         reflectTexture();
-        psos->createPSO(core,name,vertexShaderBlob,pixelShaderBlob, layout);
+        psos->createPSO(core,name,vertexShaderBlob,pixelShaderBlob, layout, depthFunc, depthWrite, depthClip);
     }
     
     void apply(Core* core, PSOManager* psos)
@@ -102,13 +103,14 @@ public:
     
     void load(Core* core, const std::string& shaderName,
         const std::string& vsFilename, const std::string& psFilename,
-        const D3D12_INPUT_LAYOUT_DESC& layout)
+        const D3D12_INPUT_LAYOUT_DESC& layout, D3D12_COMPARISON_FUNC depthFunc = D3D12_COMPARISON_FUNC_LESS,
+        D3D12_DEPTH_WRITE_MASK depthWrite = D3D12_DEPTH_WRITE_MASK_ALL, BOOL depthClip = TRUE)
     {
         if (shaders.find(shaderName) != shaders.end())
         {
             return;
         }
-        shaders[shaderName].init(core,&psos,shaderName, vsFilename, psFilename, layout);
+        shaders[shaderName].init(core,&psos,shaderName, vsFilename, psFilename, layout, depthFunc, depthWrite, depthClip);
     }
     
     Shader* find(const std::string& shaderName)

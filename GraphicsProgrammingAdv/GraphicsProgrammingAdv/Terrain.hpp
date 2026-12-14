@@ -53,8 +53,8 @@ public:
                 float z = minZ + (float)row * step;
                 vertices.push_back(addVertex(Vec3(x, terrainHeight(x, z), z),
                     terrainNormal(x, z),
-                    x/ 5.0f,
-                    z/5.0f));
+                    x/ 2.5f,
+                    z/ 2.5f));
                 
                 if (row < cells && col < cells)
                 {
@@ -68,7 +68,7 @@ public:
         cb.init(core, sizeof(PlaneCB), 2, 1);
     }
     
-    void draw(Core* core, ShaderManager* shaders, int GroundTexture , const Matrix& VP, const Matrix& W)
+    void draw(Core* core, ShaderManager* shaders, int GroundTexture , const Matrix& VP, const Matrix& W, Light* sun)
     {
         data.W = W;
         data.VP = VP;
@@ -79,6 +79,7 @@ public:
         shaders->updateTexturePS(core, "StaticModel", "tex", GroundTexture);
         D3D12_GPU_VIRTUAL_ADDRESS gpuAddress = cb.push(&data, sizeof(PlaneCB));
         core->getCommandList()->SetGraphicsRootConstantBufferView(0 , gpuAddress);
+        sun->bind(core);
         plane.draw(core);
     }
     

@@ -7,6 +7,8 @@
 #include "PSOManager.hpp"
 #include "Mesh.hpp"
 #include "Grass.hpp"
+#include "Light.hpp"
+#include "Skybox.hpp"
 #include "sstream"
 #include "StaticMesh.h"
 #include "Terrain.hpp"
@@ -259,6 +261,12 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 	
 	Grass grass;
 	grass.init(&core, &shaders);
+	
+	Light sun;
+	sun.init(&core);
+	
+	Skybox skybox;
+	skybox.init(&core);
 
 	std::vector<GameObject> objects;
 	objects.push_back({ &container,
@@ -300,6 +308,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 		if (window.keys['A']) camPos -= right * speed;
 		if (window.keys['E']) camPos += worldUp * speed;
 		if (window.keys['Q']) camPos -= worldUp * speed;
+		
+		sun.update(window,dt);
 
 		Matrix v = Matrix::lookAt(camPos, camPos + forward, worldUp);
 		cbData.VP = p * v;
@@ -308,6 +318,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
 		core.beginFrame();
 		core.beginRenderPass();
+		
+		sun.upload(&core);
 		
 		shaders.apply(&core, "StaticModel");
 		cb.beginFrame(core.frameIndex());
@@ -318,11 +330,14 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 			obj.mesh->draw(&core, &shaders);*/
 		}
 		Matrix w = Matrix();
-		terrain.draw(&core,&shaders, GroundTexture ,cbData.VP, w);
-		grass.draw(&core, &shaders, cbData.VP,t);
+		terrain.draw(&core,&shaders, GroundTexture ,cbData.VP, w, &sun);
+		grass.draw(&core, &shaders, cbData.VP,t, &sun);
 		
 		core.finishFrame();
 	}
+	grass.free();
+	terrain.free();
+	skybox.free();
 	core.flushGraphicsQueue();
 	return 0;
 }

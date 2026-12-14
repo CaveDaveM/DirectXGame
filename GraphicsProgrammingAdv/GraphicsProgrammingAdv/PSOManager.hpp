@@ -15,7 +15,9 @@ public:
     std::unordered_map<std::string, ID3D12PipelineState*> psos;
     std::unordered_map<std::string, std::map<std::string, int>> textureBindPoints;
 	
-    void createPSO(Core* core, std::string name, ID3DBlob *vs, ID3DBlob *ps, D3D12_INPUT_LAYOUT_DESC layout)
+    void createPSO(Core* core, std::string name, ID3DBlob *vs, ID3DBlob *ps,
+        D3D12_INPUT_LAYOUT_DESC layout, D3D12_COMPARISON_FUNC depthFunc = D3D12_COMPARISON_FUNC_LESS,
+        D3D12_DEPTH_WRITE_MASK depthWrite = D3D12_DEPTH_WRITE_MASK_ALL, BOOL depthClip = TRUE)
     {
         // Check if PSO in map - avoid creating extra state
         if (psos.find(name) != psos.end())
@@ -37,7 +39,7 @@ public:
         rasterDesc.DepthBias = D3D12_DEFAULT_DEPTH_BIAS;
         rasterDesc.DepthBiasClamp = D3D12_DEFAULT_DEPTH_BIAS_CLAMP;
         rasterDesc.SlopeScaledDepthBias = D3D12_DEFAULT_SLOPE_SCALED_DEPTH_BIAS;
-        rasterDesc.DepthClipEnable = TRUE;
+        rasterDesc.DepthClipEnable = depthClip;
         rasterDesc.MultisampleEnable = FALSE;
         rasterDesc.AntialiasedLineEnable = FALSE;
         rasterDesc.ForcedSampleCount = 0;
@@ -46,8 +48,8 @@ public:
         
         D3D12_DEPTH_STENCIL_DESC depthStencilDesc = {};
         depthStencilDesc.DepthEnable = TRUE;
-        depthStencilDesc.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
-        depthStencilDesc.DepthFunc = D3D12_COMPARISON_FUNC_LESS;
+        depthStencilDesc.DepthWriteMask = depthWrite;
+        depthStencilDesc.DepthFunc = depthFunc;
         depthStencilDesc.StencilEnable = FALSE;
         desc.DepthStencilState = depthStencilDesc;
         
@@ -61,6 +63,8 @@ public:
             D3D12_LOGIC_OP_NOOP,
             D3D12_COLOR_WRITE_ENABLE_ALL
         };
+        
+        
         for (int i = 0; i < D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT; i++)
         {
             blendDesc.RenderTarget[i] = defaultRenderTargetBlend;
@@ -74,8 +78,14 @@ public:
         desc.DSVFormat = DXGI_FORMAT_D32_FLOAT;
         desc.SampleDesc.Count = 1;
         
+        
         ID3D12PipelineState* pso;
         HRESULT hr = core->device->CreateGraphicsPipelineState(&desc, IID_PPV_ARGS(&pso));
+        if (FAILED(hr))
+        {
+            OutputDebugStringA("PSO Creation Failed");
+            exit(1);
+        }
         psos.insert({ name , pso});
     }
     

@@ -1,11 +1,7 @@
-cbuffer grassBuffer : register(b0)
+cbuffer lightBuffer : register(b0)
 {
-    float4x4 VP;
-    float3 lightDir; float  time;
-    float2 fieldMin; float2 fieldSize;
-    float2 windDir; float  windStrength; uint bladesPerRow;
-    float3 baseColour; float  groundHeight;
-    float3 tipColour; float  bladeHeight;
+    float3 sunDir; float sunIntensity;
+    float3 sunColour; float ambient;
 };
 
 struct PS_INPUT
@@ -13,11 +9,22 @@ struct PS_INPUT
     float4 Pos : SV_POSITION;
     float3 Normal : NORMAL;
     float2 TexCoords : TEXCOORD0;
+    float Shade : TEXCOORD1;
+    float3 Albedo : COLOR0;
+
 };
 
 float4 PS(PS_INPUT input) : SV_Target0
 {
-    // Simple colour gradient
-    float3 colour = lerp(baseColour, tipColour, input.TexCoords.y);
-    return float4(colour, 1.0);
+    float tip = input.TexCoords.y;
+
+    float3 albedo = input.Albedo;
+    
+    float3 N = normalize(input.Normal);
+    float  ndl = abs(dot(N, sunDir));
+
+    float lighting = ambient + (1 - ambient) * sunColour * sunIntensity * ndl;
+    float ao = lerp(0.4, 1.0, tip);
+
+    return float4(albedo * lighting * ao, 1.0);
 };

@@ -8,7 +8,6 @@ cbuffer grassBuffer : register(b0)
     float3 tipColour; float bladeHeight;
 };
 
-
 struct VS_INPUT
 {
     float3 Pos : POSITION;
@@ -22,6 +21,8 @@ struct PS_INPUT
     float4 Pos : SV_POSITION;
     float3 Normal : NORMAL;
     float2 TexCoords : TEXCOORD0;
+    float Shade : TEXCOORD1;
+    float3 Albedo : COLOR0;
 };
 
 float hashf(float2 p)
@@ -79,6 +80,8 @@ PS_INPUT VS(VS_INPUT input, uint id: SV_InstanceID)
     
     PS_INPUT output;
 
+    output.Shade = lerp(0.8, 1.2, r1);
+    output.Albedo = lerp(baseColour, tipColour, tip) * output.Shade;
     output.Pos = mul(float4(worldPos, 1.0), VP);
     output.Normal = rNorm;
     output.TexCoords = input.TexCoords;

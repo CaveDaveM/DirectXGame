@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include "Core.h"
+#include "Light.hpp"
 #include "Mesh.hpp"
 #include "Shader.hpp"
 
@@ -27,22 +28,22 @@ public:
         createBlade(core);
         
         cb.init(core, sizeof(GrassCB), 2, 1);
-        data.fieldMin[0]  = -25.0f;
-        data.fieldMin[1]  = -25.0f;   // plane covers x,z in [-25, 25]
+        data.fieldMin[0] = -25.0f;
+        data.fieldMin[1] = -25.0f;
         data.fieldSize[0] =  50.0f;  
         data.fieldSize[1] =  50.0f;
-        data.bladesPerRow = 500.0f;                                    // 250 x 250 = 62,500 blades
+        data.bladesPerRow = 300.0f;
         data.groundHeight = 0.0f;
-        data.bladeHeight  = 0.6f;
-        data.windDir[0]   = 1.0f;   
-        data.windDir[1]   = 0.3f;
+        data.bladeHeight = 0.6f;
+        data.windDir[0] = 1.0f;
+        data.windDir[1] = 0.3f;
         data.windStrength = 0.25f;
-        data.lightDir     = Vec3(0.4f, 1.0f, 0.3f);
-        data.baseColour   = Vec3(0.02f, 0.10f, 0.01f);              // dark green at the root
-        data.tipColour    = Vec3(0.20f, 0.45f, 0.06f);              // lighter green at the tip
+        data.lightDir = Vec3(0.4f, 1.0f, 0.3f);
+        data.baseColour = Vec3(0.02f, 0.10f, 0.01f);
+        data.tipColour = Vec3(0.20f, 0.45f, 0.06f);
     }
     
-    void draw(Core* core, ShaderManager* shader, const Matrix& vp, float time)
+    void draw(Core* core, ShaderManager* shader, const Matrix& vp, float time, Light* sun)
     {
         data.VP = vp;
         data.time = time;
@@ -53,6 +54,7 @@ public:
             data.windDir[0] /= len;
             data.windDir[1] /= len;
         }
+        data.lightDir = data.lightDir.normalize();
         
         shader->apply(core,"Grass");
         
@@ -60,7 +62,7 @@ public:
         D3D12_GPU_VIRTUAL_ADDRESS address = cb.push(&data, sizeof(GrassCB));
         core->getCommandList()->SetGraphicsRootConstantBufferView(0, address);  
         core->getCommandList()->SetGraphicsRootConstantBufferView(1, address);
-        
+        sun->bind(core);
         blade.drawInstanced(core, data.bladesPerRow * data.bladesPerRow);
     }
     
