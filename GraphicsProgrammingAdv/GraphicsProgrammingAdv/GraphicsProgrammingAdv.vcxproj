@@ -182,6 +182,8 @@
     <Content Include="Models\Textures\White_Base_color_nh.png" />
     <Content Include="Models\Textures\White_Base_color_rmax.png" />
     <Content Include="PixelShader.txt" />
+    <Content Include="SkyPixelShader.HLSL" />
+    <Content Include="SkyVertexShader.HLSL" />
     <Content Include="StaticPixelShader.HLSL" />
     <Content Include="StaticVertexShader.HLSL" />
     <Content Include="VertexShader.txt" />

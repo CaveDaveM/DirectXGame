@@ -259,6 +259,11 @@ public:
         r[3] = t.x; r[7] = t.y; r[11] = t.z;
         return r;
     }
+    
+    static void zeroTranslation(Matrix& t)
+    {
+        t[3] = 0; t[7] = 0; t[11] = 0;
+    }
 
     static Matrix scaling(const Vec3& s)
     {

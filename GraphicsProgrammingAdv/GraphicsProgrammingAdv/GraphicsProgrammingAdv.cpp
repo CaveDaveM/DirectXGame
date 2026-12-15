@@ -253,18 +253,24 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 		"GrassPixelShader.HLSL",
 		VertexLayoutCache::getStaticLayout());
 	
+	shaders.load(&core,
+		"Sky",
+		"SkyVertexShader.HLSL",
+		"SkyPixelShader.HLSL",
+		VertexLayoutCache::getStaticLayout(),
+		D3D12_COMPARISON_FUNC_LESS_EQUAL,
+		D3D12_DEPTH_WRITE_MASK_ZERO,
+		FALSE);
+	
 	StaticModel container;
 	container.load(&core, "./Models/Containers.gem", &textures);
 	
 	Terrain terrain;
 	terrain.init(&core, -25.0f, -25.0f, 50.0f, 100);
-	
 	Grass grass;
 	grass.init(&core, &shaders);
-	
 	Light sun;
 	sun.init(&core);
-	
 	Skybox skybox;
 	skybox.init(&core);
 
@@ -330,8 +336,10 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 			obj.mesh->draw(&core, &shaders);*/
 		}
 		Matrix w = Matrix();
+		
 		terrain.draw(&core,&shaders, GroundTexture ,cbData.VP, w, &sun);
 		grass.draw(&core, &shaders, cbData.VP,t, &sun);
+		skybox.draw(&core, &shaders, p,v, &sun);
 		
 		core.finishFrame();
 	}
