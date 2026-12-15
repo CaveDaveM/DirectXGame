@@ -20,7 +20,9 @@ public:
     LightCB data;
     // sun position related stuff
     float elevation = 1.107f;
-    float azimuth = 0.927f;
+    //float azimuth = 0.927f;
+    float sunAngle = 0.5f;
+    float tiltAngle = 0.4f;
     D3D12_GPU_VIRTUAL_ADDRESS address = 0;
     
     float speed = 0.5f;
@@ -36,15 +38,14 @@ public:
     // purely for testing light. interesting stuff 
     void update(Window& window, float dt)
     {
-        if (window.keys['J']) azimuth += speed * dt;
-        if (window.keys['K']) azimuth -= speed * dt;
-        elevation = std::clamp(azimuth,-0.3f,1.5f);
+        if (window.keys['J']) sunAngle += speed * dt;
+        if (window.keys['K']) sunAngle -= speed * dt;
         
         data.sunDir = Vec3(
-            cosf(elevation) * sinf(azimuth),
-            sinf(elevation),
-            cosf(elevation) * cosf(azimuth));
-        //TODO: saturate the sun intensity
+            cosf(sunAngle), 
+            sinf(sunAngle) * cosf(tiltAngle),
+            sinf(sunAngle) * sinf(tiltAngle));
+        //TODO: saturate the sun intensity. 
     }
     
     void upload(Core* core)

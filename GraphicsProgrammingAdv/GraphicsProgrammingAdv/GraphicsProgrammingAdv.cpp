@@ -233,7 +233,10 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 	cb.init(&core, sizeof(StaticMeshCB), 2, maxObjects);
 	StaticMeshCB cbData;
 
-	Matrix p = Matrix::PerspectiveMatrix(90.0f * (float)M_PI / 180.0f, 800.0f / 600.0f, 0.1f, 100.0f);
+	const float aspect = (float)window.width / (float)window.height;
+	const float hFov   = 90.0f * (float)M_PI / 180.0f;
+	const float vFov   = 2.0f * atanf(tanf(hFov * 0.5f) / aspect);
+	Matrix p = Matrix::PerspectiveMatrix(vFov, aspect, 0.1f, 100.0f);	
 	
 	TextureManager textures;
 	textures.load(&core, "./Models/Textures/Blue_Base_color_alb.png");
