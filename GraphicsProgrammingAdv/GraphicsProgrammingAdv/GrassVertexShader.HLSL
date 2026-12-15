@@ -1,3 +1,4 @@
+
 cbuffer grassBuffer : register(b0)
 { 
     float4x4 VP;
@@ -22,6 +23,7 @@ struct PS_INPUT
     float3 Normal : NORMAL;
     float2 TexCoords : TEXCOORD0;
     float Shade : TEXCOORD1;
+    float3 GroundNormal :TEXCOORD2;
     float3 Albedo : COLOR0;
 };
 
@@ -32,12 +34,19 @@ float hashf(float2 p)
     return frac(p.x * p.y);
 };
 
-
 float terrainHeight(float2 terrain)
 {
     float height = 1.5 * sin(terrain.x * 0.15) * cos(terrain.y * 0.15);
     return height;
 }
+// Write about the messed up normals later.
+float3 terrainNormal(float2 terrain)
+{
+    const float e = 0.01f;
+    float heightX = (terrainHeight(float2(terrain.x + e, terrain.y)) - terrainHeight(float2(terrain.x - e, terrain.y))) / (2.0f * e);
+    float heightZ = (terrainHeight(float2(terrain.x, terrain.y + e)) - terrainHeight(float2(terrain.x, terrain.y - e))) / (2.0f * e);
+    return normalize(float3(-heightX, 1.0f, -heightZ));
+};
 
 PS_INPUT VS(VS_INPUT input, uint id: SV_InstanceID)
 {
@@ -50,6 +59,7 @@ PS_INPUT VS(VS_INPUT input, uint id: SV_InstanceID)
     
     float2 uv = (cell + float2(r0,r1)) / bladesPerRow;
     float2 rootXZ = fieldMin + uv * fieldSize;
+    float3 groundNormal = terrainNormal(rootXZ);
     
     float height = bladeHeight * lerp(0.6,1.3,r3);
     float3 p = input.Pos * height;
@@ -58,7 +68,7 @@ PS_INPUT VS(VS_INPUT input, uint id: SV_InstanceID)
     float rCos;
     
     //rotation around y 
-    sincos(r2 * 6.1273212, rSin, rCos);
+    sincos(r2 * 6.2831853, rSin, rCos);
     p = float3(rCos * p.x + rSin * p.z, p.y, -rSin * p.x + rCos * p.z);
     
     // same thing as y but with normals 
@@ -79,7 +89,8 @@ PS_INPUT VS(VS_INPUT input, uint id: SV_InstanceID)
     float3 worldPos = float3(rootXZ.x, groundY, rootXZ.y) + p;
     
     PS_INPUT output;
-
+    
+    output.GroundNormal = groundNormal;
     output.Shade = lerp(0.8, 1.2, r1);
     output.Albedo = lerp(baseColour, tipColour, tip) * output.Shade;
     output.Pos = mul(float4(worldPos, 1.0), VP);
