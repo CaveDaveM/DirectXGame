@@ -298,6 +298,29 @@ public:
         r[4] = s; r[5] = c;
         return r;
     }
+    
+    static Matrix rotate(const Vec3& angles)
+    {
+        Matrix rx = rotateX(angles.x);
+        Matrix ry = rotateY(angles.y);
+        Matrix rz = rotateZ(angles.z);
+        return rz * ry * rx; // applies X, then Y, then Z
+    }
+    
+    static Vec3 forwardVector(const Vec3& dir)
+    {
+        Vec3 locDir = dir.normalize();
+        locDir = -locDir; // for some reason the model is back to front 
+        
+        float yaw = atan2f(locDir.x, locDir.z);
+        float clampedYaw = std::clamp(locDir.y, -1.0f, 1.0f);
+        float pitch = asinf(-clampedYaw);
+        
+        locDir.x = pitch;
+        locDir.y = yaw;
+        locDir.z = 0.0f;
+        return locDir;
+    }
 };
 class Vec4
 {

@@ -36,7 +36,7 @@ float hashf(float2 p)
 
 float terrainHeight(float2 terrain)
 {
-    float height = 1.5 * sin(terrain.x * 0.15) * cos(terrain.y * 0.15);
+    float height = 0.75f * sin(terrain.x * 0.15) * cos(terrain.y * 0.15);
     return height;
 }
 // Write about the messed up normals later.

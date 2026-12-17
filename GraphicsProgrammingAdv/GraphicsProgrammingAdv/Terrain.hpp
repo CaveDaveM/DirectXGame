@@ -8,7 +8,7 @@
 //TODO: figure out how to make the player stick to the ground 
 inline float terrainHeight(float x, float z)
 {
-    float h = 1.5f * sinf(x * 0.15f) * cosf(z * 0.15f);
+    float h = 0.75f * sinf(x * 0.15f) * cosf(z * 0.15f);
     return h;
 }
 

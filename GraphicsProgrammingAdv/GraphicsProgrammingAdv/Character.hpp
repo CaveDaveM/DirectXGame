@@ -4,16 +4,25 @@
 #include "AnimatedModel.hpp"
 #include "Terrain.hpp"
 
+enum class State
+{
+    Idle,
+    Running,
+    Rawr,
+};
+
 class Character
 {
 public:
     AnimatedModel* character = NULL;
     AnimationInstance animInstance;
     Vec3 currentLocation;
+    Vec3 CurrentRotation;
     Vec3 targetLocation;
+    
     float moveCooldown = 5.0f;
     float timePassed = 0.0f;
-    float speed = 3.0f;
+    float moveSpeed = 7.5f;
     
     std::mt19937 gen;
     
@@ -77,16 +86,20 @@ public:
         }
         Vec3 toTarget = targetLocation - currentLocation;
         float distance = toTarget.length();
-        
         if (distance < 0.01f) return;
         
         Vec3 direction = toTarget / distance;
+        float step = min(moveSpeed * dt, distance);
+        currentLocation += direction * step;
+        currentLocation.y = terrainHeight(currentLocation.x,currentLocation.z);
+        CurrentRotation = Matrix::forwardVector(direction);
+        
     }
     
     void draw(Core* core, ShaderManager* shaders,const Matrix& VP, Light* sun)
     {
         Matrix w = Matrix();
-        w = Matrix::translation(targetLocation) * Matrix::scaling(Vec3(0.01f,0.01f,0.01f));
+        w = Matrix::translation(currentLocation) * Matrix::rotate(CurrentRotation) * Matrix::scaling(Vec3(0.01f,0.01f,0.01f));
         
         character->draw(core, shaders, &animInstance, w, VP, sun);
     }
