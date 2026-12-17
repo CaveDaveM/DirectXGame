@@ -30,15 +30,14 @@ public:
         cb.init(core, sizeof(GrassCB), 2, 1);
         data.fieldMin[0] = -25.0f;
         data.fieldMin[1] = -25.0f;
-        data.fieldSize[0] =  50.0f;  
-        data.fieldSize[1] =  50.0f;
-        data.bladesPerRow = 300.0f;
+        data.fieldSize[0] =  100.0f;  
+        data.fieldSize[1] =  100.0f;
+        data.bladesPerRow = 600.0f;
         data.groundHeight = 0.0f;
         data.bladeHeight = 0.6f;
         data.windDir[0] = 1.0f;
         data.windDir[1] = 0.3f;
         data.windStrength = 0.25f;
-        data.lightDir = Vec3(0.4f, 1.0f, 0.3f);
         data.baseColour = Vec3(0.02f, 0.10f, 0.01f);
         data.tipColour = Vec3(0.20f, 0.45f, 0.06f);
     }

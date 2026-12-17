@@ -88,7 +88,8 @@ public:
     {
         for (int i = 0; i < skeleton.bones.size(); i++)
         {
-            matrices[i] = matrices[i] * skeleton.bones[i].offset * skeleton.globalInverse;
+            
+            matrices[i] = skeleton.globalInverse * matrices[i] * skeleton.bones[i].offset;
         }
     }
 };

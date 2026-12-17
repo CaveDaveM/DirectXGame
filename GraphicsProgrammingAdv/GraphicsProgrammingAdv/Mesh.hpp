@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include <corecrt_math_defines.h>
 #include <d3d12.h>
 
 #include "Core.h"
@@ -70,7 +71,6 @@ inline STATIC_VERTEX addVertex(Vec3 p, Vec3 n, float tu, float tv)
     v.tv = tv;
     return v;
 }
-    
 
 class Mesh
 {

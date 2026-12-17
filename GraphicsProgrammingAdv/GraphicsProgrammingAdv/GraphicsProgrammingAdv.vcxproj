@@ -144,7 +144,10 @@
     <ClCompile Include="Window.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="AnimatedModel.hpp" />
     <ClInclude Include="Animation.hpp" />
+    <ClInclude Include="Camera.hpp" />
+    <ClInclude Include="Character.hpp" />
     <ClInclude Include="Core.h" />
     <ClInclude Include="GamesEngineeringBase.h" />
     <ClInclude Include="GEMLoader.h" />
@@ -163,7 +166,7 @@
     <ClInclude Include="Window.hpp" />
   </ItemGroup>
   <ItemGroup>
-    <Content Include="AnimationVertexShader.txt" />
+    <Content Include="AnimationVertexShader.HLSL" />
     <Content Include="GrassPixelShader.HLSL" />
     <Content Include="GrassVertexShader.HLSL" />
     <Content Include="Models\acacia_003.gem" />
@@ -178,9 +181,11 @@
     <Content Include="Models\Textures\Red_Base_color_alb.png" />
     <Content Include="Models\Textures\Red_Base_color_nh.png" />
     <Content Include="Models\Textures\Red_Base_color_rmax.png" />
+    <Content Include="Models\Textures\T-rex_Base_Color_alb.png" />
     <Content Include="Models\Textures\White_Base_color_alb.png" />
     <Content Include="Models\Textures\White_Base_color_nh.png" />
     <Content Include="Models\Textures\White_Base_color_rmax.png" />
+    <Content Include="Models\TRex.gem" />
     <Content Include="PixelShader.txt" />
     <Content Include="SkyPixelShader.HLSL" />
     <Content Include="SkyVertexShader.HLSL" />

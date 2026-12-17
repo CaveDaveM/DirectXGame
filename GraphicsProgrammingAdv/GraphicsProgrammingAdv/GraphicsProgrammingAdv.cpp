@@ -1,4 +1,6 @@
+#include "AnimatedModel.hpp"
 #include "Animation.hpp"
+#include "Character.hpp"
 #include "Window.hpp"
 #include "Core.h"
 #include "Maths.hpp"
@@ -160,64 +162,6 @@ struct alignas(16) StaticMeshCB
 	Matrix VP;
 };
 
-class AnimatedModelClass
-{
-public:
-	std::vector<Mesh> meshes;
-	Animation animation;
-	
-	void load(Core* core, const char* filename)
-	{
-		GEMLoader::GEMModelLoader loader;
-		std::vector<GEMLoader::GEMMesh> gemmeshes;
-		GEMLoader::GEMAnimation gemanimation;
-		loader.load(filename, gemmeshes, gemanimation);
-		for (int i = 0; i < gemmeshes.size(); i++) {
-			Mesh mesh;
-			std::vector<ANIMATED_VERTEX> vertices;
-			for (int j = 0; j < gemmeshes[i].verticesAnimated.size(); j++) {
-				ANIMATED_VERTEX v;
-				memcpy(&v, &gemmeshes[i].verticesAnimated[j], sizeof(ANIMATED_VERTEX));
-				vertices.push_back(v);
-			}
-			mesh.init(core, vertices, gemmeshes[i].indices);
-			meshes.push_back(mesh);
-		}
-		for (int i = 0; i < gemanimation.bones.size(); i++)
-		{
-			Bone bone;
-			bone.name = gemanimation.bones[i].name;
-			memcpy(&bone.offset, &gemanimation.bones[i].offset, 16 * sizeof(float));
-			bone.parentIndex = gemanimation.bones[i].parentIndex;
-			animation.skeleton.bones.push_back(bone);
-		}
-		for (int i = 0; i < gemanimation.animations.size(); i++)
-		{
-			std::string name = gemanimation.animations[i].name;
-			AnimationSequence aseq;
-			aseq.ticksPerSecond = gemanimation.animations[i].ticksPerSecond;
-			for (int n = 0; n < gemanimation.animations[i].frames.size(); n++)
-			{
-				AnimationFrame frame;
-				for (int index = 0; index < gemanimation.animations[i].frames[n].positions.size(); index++)
-				{
-					Vec3 p;
-					Quaternion q;
-					Vec3 s;
-					memcpy(&p, &gemanimation.animations[i].frames[n].positions[index], sizeof(Vec3));
-					frame.positions.push_back(p);
-					memcpy(&q, &gemanimation.animations[i].frames[n].rotations[index], sizeof(Quaternion));
-					frame.rotations.push_back(q);
-					memcpy(&s, &gemanimation.animations[i].frames[n].scales[index], sizeof(Vec3));
-					frame.scales.push_back(s);
-				}
-				aseq.frames.push_back(frame);
-			}
-			animation.animations.insert({ name, aseq });
-		}
-	}
-};
-
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow)
 {
 	const unsigned int maxObjects = 256;
@@ -242,7 +186,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 	textures.load(&core, "./Models/Textures/Blue_Base_color_alb.png");
 	int GroundTexture = textures.load(&core, "./Models/Textures/ground_albedo_2048.png");
 	
-	
+	//shader file loading
 	ShaderManager shaders;
 		shaders.load(&core,
 		"StaticModel",
@@ -265,18 +209,31 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 		D3D12_DEPTH_WRITE_MASK_ZERO,
 		FALSE);
 	
+	shaders.load(&core,
+		"AnimatedModel",
+		"AnimationVertexShader.HLSL",
+		"StaticPixelShader.HLSL",
+		VertexLayoutCache::getAnimatedLayout());
+	
+	
+	//object creation
 	StaticModel container;
 	container.load(&core, "./Models/Containers.gem", &textures);
-	
 	Terrain terrain;
-	terrain.init(&core, -25.0f, -25.0f, 50.0f, 100);
+	terrain.init(&core, -25.0f, -25.0f, 100.0f,200);
 	Grass grass;
 	grass.init(&core, &shaders);
 	Light sun;
 	sun.init(&core);
 	Skybox skybox;
 	skybox.init(&core);
-
+	AnimatedModel Trex;
+	Trex.load(&core, "./Models/TRex.gem", &textures);
+	
+	//animation instances
+	Character trex;
+	trex.loadCharacter(&Trex);
+	
 	std::vector<GameObject> objects;
 	objects.push_back({ &container,
 		Matrix::translation(Vec3(-3, 1, 0)),
@@ -295,7 +252,6 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 		
 		float dt = timer.dt();   // call once per frame: dt() resets the timer
 		t += dt;
-
 		// Turn with the arrow keys
 		if (window.keys[VK_LEFT])  yaw   -= turnSpeed * dt;
 		if (window.keys[VK_RIGHT]) yaw   += turnSpeed * dt;
@@ -319,36 +275,29 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 		if (window.keys['Q']) camPos -= worldUp * speed;
 		
 		sun.update(window,dt);
-
+		trex.update(dt);
+		
 		Matrix v = Matrix::lookAt(camPos, camPos + forward, worldUp);
 		cbData.VP = p * v;
 		// Example of animating one object: spin the first cube in place
-		objects[0].world = Matrix::translation(Vec3(-3, 1, 0));
-
 		core.beginFrame();
 		core.beginRenderPass();
-		
 		sun.upload(&core);
-		
-		shaders.apply(&core, "StaticModel");
 		cb.beginFrame(core.frameIndex());
-		for (GameObject& obj : objects)
-		{
-			/*cbData.W = obj.world * Matrix::scaling(obj.ObjectScale);
-			core.getCommandList()->SetGraphicsRootConstantBufferView(0, cb.push(&cbData, sizeof(StaticMeshCB)));
-			obj.mesh->draw(&core, &shaders);*/
-		}
+		
 		Matrix w = Matrix();
 		
 		terrain.draw(&core,&shaders, GroundTexture ,cbData.VP, w, &sun);
 		grass.draw(&core, &shaders, cbData.VP,t, &sun);
 		skybox.draw(&core, &shaders, p,v, &sun);
+		trex.draw(&core, &shaders, cbData.VP, &sun);
 		
 		core.finishFrame();
 	}
+	core.flushGraphicsQueue();
 	grass.free();
 	terrain.free();
 	skybox.free();
-	core.flushGraphicsQueue();
+	//Trex.free(); add later
 	return 0;
 }
