@@ -4,10 +4,10 @@
 #include "AnimatedModel.hpp"
 #include "Terrain.hpp"
 
-enum class State
+enum class CharacterState
 {
-    Idle,
-    Running,
+    Roam,
+    Wait,
     Rawr,
 };
 
@@ -25,6 +25,7 @@ public:
     float moveSpeed = 7.5f;
     
     std::mt19937 gen;
+    CharacterState characterState;
     
     void loadCharacter(AnimatedModel* newCharacter)
     {
@@ -75,6 +76,23 @@ public:
     
     void update(float dt)
     {
+        switch (characterState) {
+        case CharacterState::Roam:
+            {
+                
+                break;
+            }
+        case CharacterState::Wait:
+            {
+                
+                break;
+            }
+        case CharacterState::Rawr:
+            {
+                
+            }
+            break;
+        }
         
         animInstance.update("Run",dt);
         

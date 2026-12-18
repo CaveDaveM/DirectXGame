@@ -65,9 +65,28 @@ public:
     float Min() const { return std::min(x, std::min(y, z)); }*/
 };
 
-inline Vec3 operator*(float s, const Vec3& v) { return v * s; }
+inline Vec3 operator*(float s, const Vec3& v)
+{
+    return v * s;
+}
 
-inline float Dot(const Vec3& a, const Vec3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+inline float Dot(const Vec3& a, const Vec3& b)
+{
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+
+inline float saturatef(float x)
+{
+    if (x < 0.0f) return 0.0f;
+    if (x > 1.0f) return 1.0f;
+    return x;
+}
+
+inline float smoothstepf(float a, float b, float x)
+{
+    float t = saturatef((x - a) / (b - a));
+    return t * t * (3.0f - 2.0f * t);
+}
 
 inline Vec3 Cross(const Vec3& a, const Vec3& b)
 {
@@ -84,6 +103,8 @@ inline float AngleBetween(const Vec3& a, const Vec3& b)
     float c = Dot(a, b) / (a.length() * b.length());
    // return acosf(std::max(-1.0f, std::min(1.0f, c)));   // clamp: rounding can push c past 1
 }
+
+
 
 inline std::ostream& operator<<(std::ostream& os, const Vec3& v)
 {
@@ -132,7 +153,6 @@ public:
                     v.x * m[12] + v.y * m[13] + v.z * m[14] + v.w * m[15]);
     }*/
 
-    // Position (w = 1): translation applies
     Vec3 mulPoint(const Vec3& v) const
     {
         return Vec3(v.x * m[0] + v.y * m[1] + v.z * m[2]  + m[3],
@@ -140,7 +160,6 @@ public:
                     v.x * m[8] + v.y * m[9] + v.z * m[10] + m[11]);
     }
 
-    // Direction (w = 0): translation ignored
     Vec3 mulVec(const Vec3& v) const
     {
         return Vec3(v.x * m[0] + v.y * m[1] + v.z * m[2],
@@ -148,14 +167,13 @@ public:
                     v.x * m[8] + v.y * m[9] + v.z * m[10]);
     }
 
-    // C[i][j] = sum over k of A[i][k] * B[k][j]
     Matrix mul(const Matrix& b) const
     {
         Matrix ret;
         for (int i = 0; i < 4; i++)
             for (int j = 0; j < 4; j++)
             {
-                ret.a[i][j] = 0;   // Matrix() starts as identity, so reset first
+                ret.a[i][j] = 0;   
                 for (int k = 0; k < 4; k++)
                     ret.a[i][j] += a[i][k] * b.a[k][j];
             }
@@ -173,7 +191,7 @@ public:
         return t;
     }
 
-    // Cofactor expansion along the first row
+
     float determinant() const
     {
         float det = 0;
@@ -185,7 +203,6 @@ public:
         return det;
     }
 
-    // Determinant of the 3x3 left after removing 'row' and 'col'
     float minor(int row, int col) const
     {
         float s[9];
@@ -198,7 +215,6 @@ public:
              + s[2] * (s[3] * s[7] - s[4] * s[6]);
     }
 
-    // Closed-form adjugate method (from the slides)
     Matrix invert() const
     {
         Matrix inv;
@@ -220,7 +236,7 @@ public:
         inv[15] =  m[0] * m[5]  * m[10] - m[0] * m[6]  * m[9]  - m[4] * m[1] * m[10] + m[4] * m[2] * m[9]  + m[8]  * m[1] * m[6]  - m[8]  * m[2] * m[5];
 
         float det = m[0] * inv[0] + m[1] * inv[4] + m[2] * inv[8] + m[3] * inv[12];
-        if (det == 0) return Matrix();   // no inverse exists
+        if (det == 0) return Matrix();  
         for (int i = 0; i < 16; i++)
             inv[i] /= det;
         return inv;

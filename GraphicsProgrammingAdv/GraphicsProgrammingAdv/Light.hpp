@@ -25,14 +25,15 @@ public:
     float tiltAngle = 0.4f;
     D3D12_GPU_VIRTUAL_ADDRESS address = 0;
     
+    Vec3 daySunColour = {1.0f,0.95f,0.85f};
+    Vec3 sunsetSunColour = {1.0f,0.46f,0.16f};
+    
+    
     float speed = 0.5f;
     
     void init(Core* core)
     {
         cb.init(core, sizeof(LightCB),2 ,1 );
-        data.sunColour = Vec3(1.0f, 0.95f, 0.85f);
-        data.ambient = 0.35f; 
-        data.sunIntensity = 1.0f;
     }
     
     // purely for testing light. interesting stuff 
@@ -45,7 +46,12 @@ public:
             cosf(sunAngle), 
             sinf(sunAngle) * cosf(tiltAngle),
             sinf(sunAngle) * sinf(tiltAngle));
-        //TODO: saturate the sun intensity. 
+        //TODO: saturate the sun intensity.
+        
+        float sunHeight = data.sunDir.y;
+        data.sunIntensity = smoothstepf(-0.10f, 0.24f, sunHeight);
+        data.sunColour = lerp(sunsetSunColour, daySunColour, smoothstepf(0.0f,0.3f,sunHeight));
+        data.ambient = lerp(0.08f, 0.35f, data.sunIntensity);
     }
     
     void upload(Core* core)
