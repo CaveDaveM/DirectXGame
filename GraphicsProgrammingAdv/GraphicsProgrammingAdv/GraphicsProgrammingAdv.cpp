@@ -150,10 +150,17 @@ public:
 
 struct GameObject
 {
-	StaticModel* mesh;
+	StaticModel* mesh = nullptr;
 	Matrix world;
 	Vec3 ObjectScale = Vec3(1.0f, 1.0f, 1.0f);
 	
+	void setTransform(const Vec3& position, float yaw, const Vec3& scale)
+	{
+		ObjectScale = scale;
+		world = Matrix::translation(position) * Matrix::rotateY(yaw) * Matrix::scaling(ObjectScale);
+	}
+	
+	AABB getBounds() const {return ToWorld(mesh->localBounds, world);}
 };
 
 // Must match 'cbuffer staticMeshBuffer' in StaticVertexShader.txt
@@ -234,6 +241,25 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 	Character trex;
 	trex.loadCharacter(&Trex, &camera);
 	
+	// collision
+	std::vector<AABB> colliders;
+	
+	//test of collision
+	colliders.push_back(MakeAABB(Vec3(-25.0f, terrainHeight(-25.0f, -25.0f) + 2.0f, -25.0f),
+		Vec3(2.0f, 2.0f, 2.0f)));
+	
+	
+	const float mapMin = -25.0f;
+	const float mapMax =  75.0f;
+	const float wall   =   1.0f;// wall thickness
+	const float low    = -100.0f;
+	const float high   =  100.0f;
+
+	colliders.push_back(MakeAABBMinMax(Vec3(mapMin - wall, low, mapMin - wall),Vec3(mapMin,high, mapMax + wall))); // west  (-x)
+	colliders.push_back(MakeAABBMinMax(Vec3(mapMax ,low, mapMin - wall), Vec3(mapMax + wall, high, mapMax + wall))); // east  (+x)
+	colliders.push_back(MakeAABBMinMax(Vec3(mapMin - wall, low, mapMin - wall), Vec3(mapMax + wall, high, mapMin))); // south (-z)
+	colliders.push_back(MakeAABBMinMax(Vec3(mapMin - wall, low, mapMax),Vec3(mapMax + wall, high, mapMax + wall))); // north (+z)
+	
 	float t = 0.0f;
 	while (1) {
 		window.processMessages();
@@ -242,7 +268,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 		float dt = timer.dt();   // call once per frame: dt() resets the timer
 		t += dt;
 		
-		camera.update(dt,window);
+		camera.update(dt,window, colliders);
 		sun.update(window,dt);
 		trex.update(dt);
 		

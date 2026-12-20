@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include "Collision.hpp"
 #include "Maths.hpp"
 #include "Terrain.hpp"
 #include "Window.hpp"
@@ -12,29 +13,51 @@ public:
         right   = Cross(worldUp, forward).normalize();
     }
     
-    void update(float dt, Window& window)
+    void update(float dt, Window& window, const std::vector<AABB>& colliders)
     {
         if (window.keys[VK_LEFT])  yaw   -= turnSpeed * dt;
         if (window.keys[VK_RIGHT]) yaw   += turnSpeed * dt;
         if (window.keys[VK_UP])    pitch += turnSpeed * dt;
         if (window.keys[VK_DOWN])  pitch -= turnSpeed * dt;
-        pitch = max(-1.5f, min(1.5f, pitch));   // don't look straight up/down
+        pitch = max(-1.5f, min(1.5f, pitch));   // dont look straight up and down
 
         // Direction vectors from the angles
         forward = Vec3(sinf(yaw) * cosf(pitch), sinf(pitch), cosf(yaw) * cosf(pitch));
         right   = Cross(worldUp, forward).normalize();
 
-        // Move with WASD + Q/E
+        // Move with WASD
         float speed = moveSpeed * dt;
+        Vec3 move = Vec3(0.0f, 0.0f, 0.0f);
         if (window.keys[VK_SHIFT]) speed *= 3.0f;  
-        if (window.keys['W']) camPos += forward * speed;
-        if (window.keys['S']) camPos -= forward * speed;
-        if (window.keys['D']) camPos += right * speed;
-        if (window.keys['A']) camPos -= right * speed;
-        if (window.keys['E']) camPos += worldUp * speed;
-        if (window.keys['Q']) camPos -= worldUp * speed;
+        if (window.keys['W']) move += forward * speed;
+        if (window.keys['S']) move -= forward * speed;
+        if (window.keys['D']) move += right * speed;
+        if (window.keys['A']) move -= right * speed;
+
+        // same collision method as unit 1 assignment
+        Vec3 next = camPos;
         
-        camPos.y = terrainHeight(camPos.x, camPos.z) + 3.0f;
+        next.x += move.x;
+        if (HitsAny(getBodyBox(next), colliders))
+        {
+            next.x = camPos.x;
+        }
+        
+        next.z += move.z;
+        if (HitsAny(getBodyBox(next), colliders))
+        {
+            next.z = camPos.z;
+        }
+        
+        next.y = terrainHeight(next.x, next.z) + eyeHeight;
+        camPos = next;
+    }
+    AABB getBodyBox(const Vec3 eyeLevel) const
+    {
+        AABB bodyBox;
+        bodyBox = MakeAABB(Vec3(eyeLevel.x, eyeLevel.y - eyeHeight * 0.5f, eyeLevel.z),
+            Vec3(bodyRadius, eyeHeight * 0.5f, bodyRadius));
+        return bodyBox;
     }
     
     Matrix getLookAtMatrix()
@@ -51,6 +74,9 @@ private:
     float pitch = 0.0f;
     const float moveSpeed = 5.0f;
     const float turnSpeed = 1.5f; 
+    
+    const float eyeHeight = 3.0f;
+    const float bodyRadius = 0.4f;
     
     Vec3 forward;
     Vec3 right;

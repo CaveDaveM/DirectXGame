@@ -4,6 +4,8 @@
 #include <cctype>
 #include <string>
 #include <vector>
+
+#include "Collision.hpp"
 #include "GEMLoader.h"
 #include "Mesh.hpp"   // wherever Mesh and STATIC_VERTEX are declared
 #include "Shader.hpp"
@@ -14,6 +16,7 @@ class StaticModel
 public:
     std::vector<Mesh*> meshes;
     std::vector<int> textureSlots;
+    AABB localBounds;
 
     StaticModel() = default;
     StaticModel(const StaticModel&) = delete;            // stops accidental double-delete
@@ -25,6 +28,8 @@ public:
         std::vector<GEMLoader::GEMMesh> gemmeshes;
         loader.load(filename, gemmeshes);
 
+        localBounds = AABB();
+        
         for (auto& gm : gemmeshes)
         {
             std::vector<STATIC_VERTEX> vertices;
@@ -38,6 +43,8 @@ public:
                 v.tu = gv.u;
                 v.tv = gv.v;
                 vertices.push_back(v);
+                
+                localBounds.expand(v.pos);
             }
 
             Mesh* mesh = new Mesh();
