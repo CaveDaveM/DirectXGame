@@ -1,5 +1,6 @@
 #include "AnimatedModel.hpp"
 #include "Animation.hpp"
+#include "Camera.hpp"
 #include "Character.hpp"
 #include "Window.hpp"
 #include "Core.h"
@@ -215,10 +216,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 		"StaticPixelShader.HLSL",
 		VertexLayoutCache::getAnimatedLayout());
 	
-	
 	//object creation
-	StaticModel container;
-	container.load(&core, "./Models/Containers.gem", &textures);
 	Terrain terrain;
 	terrain.init(&core, -25.0f, -25.0f, 100.0f,200);
 	Grass grass;
@@ -229,21 +227,12 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 	skybox.init(&core);
 	AnimatedModel Trex;
 	Trex.load(&core, "./Models/TRex.gem", &textures);
+	Camera camera;
+	camera.load();
 	
 	//animation instances
 	Character trex;
-	trex.loadCharacter(&Trex);
-	
-	std::vector<GameObject> objects;
-	objects.push_back({ &container,
-		Matrix::translation(Vec3(-3, 1, 0)),
-		Vec3(0.01f, 0.01f, 0.01f) });
-	
-	Vec3 camPos = Vec3(0.0f, 3.0f, -12.0f);
-	float yaw = 0.0f;
-	float pitch = 0.0f;
-	const float moveSpeed = 5.0f;
-	const float turnSpeed = 1.5f;    
+	trex.loadCharacter(&Trex, &camera);
 	
 	float t = 0.0f;
 	while (1) {
@@ -252,32 +241,12 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 		
 		float dt = timer.dt();   // call once per frame: dt() resets the timer
 		t += dt;
-		// Turn with the arrow keys
-		if (window.keys[VK_LEFT])  yaw   -= turnSpeed * dt;
-		if (window.keys[VK_RIGHT]) yaw   += turnSpeed * dt;
-		if (window.keys[VK_UP])    pitch += turnSpeed * dt;
-		if (window.keys[VK_DOWN])  pitch -= turnSpeed * dt;
-		pitch = max(-1.5f, min(1.5f, pitch));   // don't look straight up/down
-
-		// Direction vectors from the angles
-		Vec3 worldUp = Vec3(0, 1, 0);
-		Vec3 forward = Vec3(sinf(yaw) * cosf(pitch), sinf(pitch), cosf(yaw) * cosf(pitch));
-		Vec3 right   = Cross(worldUp, forward).normalize();
-
-		// Move with WASD + Q/E
-		float speed = moveSpeed * dt;
-		if (window.keys[VK_SHIFT]) speed *= 3.0f;  
-		if (window.keys['W']) camPos += forward * speed;
-		if (window.keys['S']) camPos -= forward * speed;
-		if (window.keys['D']) camPos += right * speed;
-		if (window.keys['A']) camPos -= right * speed;
-		if (window.keys['E']) camPos += worldUp * speed;
-		if (window.keys['Q']) camPos -= worldUp * speed;
 		
+		camera.update(dt,window);
 		sun.update(window,dt);
 		trex.update(dt);
 		
-		Matrix v = Matrix::lookAt(camPos, camPos + forward, worldUp);
+		Matrix v = camera.getLookAtMatrix();
 		cbData.VP = p * v;
 		// Example of animating one object: spin the first cube in place
 		core.beginFrame();

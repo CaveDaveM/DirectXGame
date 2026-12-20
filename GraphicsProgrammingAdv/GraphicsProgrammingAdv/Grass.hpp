@@ -32,7 +32,7 @@ public:
         data.fieldMin[1] = -25.0f;
         data.fieldSize[0] =  100.0f;  
         data.fieldSize[1] =  100.0f;
-        data.bladesPerRow = 600.0f;
+        data.bladesPerRow = 700;
         data.groundHeight = 0.0f;
         data.bladeHeight = 0.6f;
         data.windDir[0] = 1.0f;

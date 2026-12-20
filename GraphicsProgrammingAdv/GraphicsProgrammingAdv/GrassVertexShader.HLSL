@@ -76,14 +76,14 @@ PS_INPUT VS(VS_INPUT input, uint id: SV_InstanceID)
     rNorm = float3(rCos * rNorm.x + rSin * rNorm.z, rNorm.y, -rSin * rNorm.x + rCos * rNorm.z);    
     
     float tip = input.TexCoords.y;
-    float phase   = dot(rootXZ, windDir) * 0.35 - time * 1.7;
-    float gust    = sin(phase) * 0.5 + 0.5;
+    float phase = dot(rootXZ, windDir) * 0.35 - time * 1.7;
+    float gust = sin(phase) * 0.5 + 0.5;
     float bend = (gust) * windStrength * height * tip * tip;
     p.xz += windDir * bend;
     
     float L = max(height * tip, 0.001);
     p.y -= (bend * bend) / (2.0 * L);
-    p.y  = max(p.y, 0.0);
+    p.y = max(p.y, 0.0);
     
     float groundY = groundHeight + terrainHeight(rootXZ);
     float3 worldPos = float3(rootXZ.x, groundY, rootXZ.y) + p;

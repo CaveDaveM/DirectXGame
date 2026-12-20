@@ -60,6 +60,15 @@ public:
         if (len > 0) *this /= len;
         return len;
     }
+    
+    static float getDistance(const Vec3& a, const Vec3& b)
+    {
+        float dx = a.x - b.x;
+        float dy = a.y - b.y;
+        float dz = a.z - b.z;
+        
+        return std::sqrt(dx * dx + dy * dy + dz * dz);
+    }
 
     /*float Max() const { return std::max(x, std::max(y, z)); }
     float Min() const { return std::min(x, std::min(y, z)); }*/
@@ -384,48 +393,6 @@ public:
                     v.x * m[12] + v.y * m[13] + v.z * m[14] + v.w * m[15]);
     }
 
-
-
-// ---------------------------------------------------------------------------
-// Spherical coordinates (theta from the up axis, phi around it)
-// ---------------------------------------------------------------------------
-/*class SphericalCoordinates
-{
-public:
-    float theta, phi, r;
-
-    SphericalCoordinates(float _theta = 0, float _phi = 0, float _r = 1) : theta(_theta), phi(_phi), r(_r) {}
-
-    // z-up (shading). Assumes a unit vector.
-    static SphericalCoordinates fromZUp(const Vec3& d)
-    {
-        float phi = atan2f(d.y, d.x);
-        if (phi < 0) phi += 2 * (float)M_PI;   // keep phi in [0, 2pi]
-        return SphericalCoordinates(acosf(d.z), phi);
-    }
-
-    Vec3 toZUp() const
-    {
-        return Vec3(r * sinf(theta) * cosf(phi), r * sinf(theta) * sinf(phi), r * cosf(theta));
-    }
-
-    // y-up (cameras). Assumes a unit vector.
-    static SphericalCoordinates fromYUp(const Vec3& d)
-    {
-        float phi = atan2f(d.z, d.x);
-        if (phi < 0) phi += 2 * (float)M_PI;
-        return SphericalCoordinates(acosf(d.y), phi);
-    }
-
-    Vec3 toYUp() const
-    {
-        return Vec3(r * sinf(theta) * cosf(phi), r * cosf(theta), r * sinf(theta) * sinf(phi));
-    }
-};*/
-
-// ---------------------------------------------------------------------------
-// Quaternion: q = d + a*i + b*j + c*k
-// ---------------------------------------------------------------------------
 class Quaternion
 {
 public:

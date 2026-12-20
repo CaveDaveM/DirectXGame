@@ -29,10 +29,12 @@ public:
     
     std::mt19937 gen;
     cState characterState = cState::Wait;
+    Camera* player = nullptr;
     
-    void loadCharacter(AnimatedModel* newCharacter)
+    void loadCharacter(AnimatedModel* newCharacter, Camera* cam)
     {
         character = newCharacter;
+        player = cam;
         
         currentLocation = getNewLocation();
         targetLocation = getNewLocation();
@@ -41,13 +43,18 @@ public:
         animInstance.t = 0.0f;
         animInstance.currentAnimation = "";
         
+        for (const auto& [name, sequance] : character->animation.animations){
+            std::cout << name << std::endl;
+        }
+        
         std::random_device rd;
         gen = std::mt19937(rd()); 
     }
     
-    void loadCharacter(AnimatedModel* newCharacter, Vec3 startLocation)
+    void loadCharacter(AnimatedModel* newCharacter, Vec3 startLocation, Camera* cam)
     {
         character = newCharacter;
+        player = cam;
         
         currentLocation.x = startLocation.x;
         currentLocation.z = startLocation.z;
@@ -79,9 +86,24 @@ public:
         return newLocation;       
     }
     
+    void pickState(float dt)
+    {
+        Vec3 playerPos = player->getPlayerPosition();
+        float dist = Vec3::getDistance(playerPos,currentLocation);
+        
+        if (dist < 10.0f)
+        {
+            characterState =  cState::Rawr;
+        }
+        if (dist > 10.0f)
+        {
+            characterState =  cState::Roam;
+        }
+    }
+    
     void smoothTurnToTarget(float dt)
     {
-        const float PI = 3.14159265358979323846f;
+        const float PI = std::numbers::pi;
         
         float diff = targetYaw - yaw;
         // determines the shortest turn path,
@@ -100,56 +122,47 @@ public:
     void update(float dt)
     {
         smoothTurnToTarget(dt);
-        
-        /*switch (characterState) {
-        case CharacterState::Roam:
+        pickState(dt);
+        switch (characterState) {
+        case cState::Roam:
             {
+                animInstance.update("walk", dt);
+
+                Vec3 toTarget = targetLocation - currentLocation;
+                toTarget.y = 0.0f;
+                float distance = Vec3::getDistance(currentLocation,targetLocation);
                 
+                if (distance < 0.10f)
+                {
+                    targetLocation = getNewLocation();
+                }
+        
+                if (distance < 0.01f) return;
+
+                Vec3 direction = toTarget / distance;
+                float step = min(moveSpeed * dt, distance);
+                currentLocation += direction * step;
+                currentLocation.y = terrainHeight(currentLocation.x,currentLocation.z);
+                targetYaw = atan2f(direction.x, direction.z);      
                 break;
             }
-        case CharacterState::Wait:
+        case cState::Wait:
             {
-                
+                animInstance.update("Idle",dt);
                 break;
             }
-        case CharacterState::Rawr:
+        case cState::Rawr:
             {
-                
+                animInstance.update("roar", dt);
                 break;
             }
-        }*/
-        
-        animInstance.update("Run",dt);
-        
-        timePassed += dt;
-        if (timePassed >= moveCooldown)
-        {
-            targetLocation = getNewLocation();
-            timePassed = 0.0f;
         }
-        
-        Vec3 toTarget = targetLocation - currentLocation;
-        toTarget.y = 0.0f;
-        float distance = toTarget.length();/*
-        if (distance < 0.01f)
-        {
-            targetLocation = getNewLocation();
-        }*/
-        
-        if (distance < 0.01f) return;
-        
-        
-        Vec3 direction = toTarget / distance;
-        float step = min(moveSpeed * dt, distance);
-        currentLocation += direction * step;
-        currentLocation.y = terrainHeight(currentLocation.x,currentLocation.z);
-        targetYaw = atan2f(direction.x, direction.z);        
     }
     
     void draw(Core* core, ShaderManager* shaders,const Matrix& VP, Light* sun)
     {
         Matrix w = Matrix();
-        w = Matrix::translation(currentLocation) * Matrix::rotateY(yaw) * Matrix::scaling(Vec3(0.01f,0.01f,0.01f));
+        w = Matrix::translation(currentLocation) * Matrix::rotateY(yaw + std::numbers::pi) * Matrix::scaling(Vec3(0.01f,0.01f,0.01f));
         
         character->draw(core, shaders, &animInstance, w, VP, sun);
     }
