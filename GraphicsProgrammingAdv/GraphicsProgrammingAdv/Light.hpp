@@ -13,6 +13,12 @@ struct alignas(16) LightCB
 };
 static_assert(sizeof(LightCB) == 32, "LightCB size does not match sizeof(LightCB)" );
 
+enum class sunCycle
+{
+    Day,
+    Night,
+};
+
 class Light
 {
 public:
@@ -28,8 +34,8 @@ public:
     Vec3 daySunColour = {1.0f,0.95f,0.85f};
     Vec3 sunsetSunColour = {1.0f,0.46f,0.16f};
     
-    
-    float speed = 0.5f;
+    float speed = 0.1f;
+    sunCycle dayState = sunCycle::Day;
     
     void init(Core* core)
     {
@@ -42,11 +48,15 @@ public:
         if (window.keys['J']) sunAngle += speed * dt;
         if (window.keys['K']) sunAngle -= speed * dt;
         
+        sunAngle += speed * dt;
+        
         data.sunDir = Vec3(
             cosf(sunAngle), 
             sinf(sunAngle) * cosf(tiltAngle),
             sinf(sunAngle) * sinf(tiltAngle));
         //TODO: saturate the sun intensity.
+        
+        dayState = data.sunDir.y < 0 ? sunCycle::Night : sunCycle::Day;
         
         float sunHeight = data.sunDir.y;
         data.sunIntensity = smoothstepf(-0.10f, 0.24f, sunHeight);

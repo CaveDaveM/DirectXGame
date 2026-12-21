@@ -1,18 +1,16 @@
 #include "AnimatedModel.hpp"
-#include "Animation.hpp"
 #include "Camera.hpp"
 #include "Character.hpp"
 #include "Window.hpp"
 #include "Core.h"
+#include "Flowers.hpp"
 #include "Maths.hpp"
 #include "fstream"
 #include "GamesEngineeringBase.h"
-#include "PSOManager.hpp"
 #include "Mesh.hpp"
 #include "Grass.hpp"
 #include "Light.hpp"
 #include "Skybox.hpp"
-#include "sstream"
 #include "StaticMesh.h"
 #include "Terrain.hpp"
 #include "Texture.hpp"
@@ -24,6 +22,34 @@ extern "C" {
 struct alignas(16) ConstantBuffer1
 {
 	float time;
+};
+
+
+class FPSCounter
+{
+public:
+	float fps = 0.0f;
+	float ms  = 0.0f;
+	
+	void update(float dt)
+	{
+		timer += dt;
+		frames++;
+
+		if (timer >= 0.5f)
+		{
+			fps = frames / timer;
+			ms  = 1000.0f * timer / frames;
+			printf("FPS: %.0f  |  %.2f ms\n", fps, ms);
+
+			timer  = 0.0f;
+			frames = 0;
+		}
+	}
+
+private:
+	float timer  = 0.0f;
+	int   frames = 0;
 };
 /*class clipspaceTriange 
 #pragma clang diagnostic pop
@@ -172,7 +198,14 @@ struct alignas(16) StaticMeshCB
 
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow)
 {
+	
+	AllocConsole();
+	FILE* consoleOut;
+	freopen_s(&consoleOut, "CONOUT$", "w", stdout);
+	
 	const unsigned int maxObjects = 256;
+	
+	FPSCounter fpsCounter;
 	
 	Window window;
 	window.CreateWindoww(1980, 1080, "My window");
@@ -193,6 +226,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 	TextureManager textures;
 	textures.load(&core, "./Models/Textures/Blue_Base_color_alb.png");
 	int GroundTexture = textures.load(&core, "./Models/Textures/ground_albedo_2048.png");
+	
+	
 	
 	//shader file loading
 	ShaderManager shaders;
@@ -222,6 +257,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 		"AnimationVertexShader.HLSL",
 		"StaticPixelShader.HLSL",
 		VertexLayoutCache::getAnimatedLayout());
+
 	
 	//object creation
 	Terrain terrain;
@@ -236,6 +272,12 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 	Trex.load(&core, "./Models/TRex.gem", &textures);
 	Camera camera;
 	camera.load();
+	Flowers flowers;
+	flowers.flowerCount = 20;
+	flowers.init(&core, &shaders, &textures, "./Models/flower1.gem", 0.05f);
+	flowers.model.textureSlots[0] = textures.load(&core, "./Models/Textures/flower daisy_ALB.png");
+	flowers.model.textureSlots[0] = textures.load(&core, "./Models/Textures/frond stem_ALB.png");
+
 	
 	//animation instances
 	Character trex;
@@ -250,11 +292,12 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 	
 	
 	const float mapMin = -25.0f;
-	const float mapMax =  75.0f;
-	const float wall   =   1.0f;// wall thickness
-	const float low    = -100.0f;
-	const float high   =  100.0f;
+	const float mapMax = 75.0f;
+	const float wall = 1.0f;// wall thickness
+	const float low = -100.0f;
+	const float high =100.0f;
 
+	//boarders around the map 
 	colliders.push_back(MakeAABBMinMax(Vec3(mapMin - wall, low, mapMin - wall),Vec3(mapMin,high, mapMax + wall))); // west  (-x)
 	colliders.push_back(MakeAABBMinMax(Vec3(mapMax ,low, mapMin - wall), Vec3(mapMax + wall, high, mapMax + wall))); // east  (+x)
 	colliders.push_back(MakeAABBMinMax(Vec3(mapMin - wall, low, mapMin - wall), Vec3(mapMax + wall, high, mapMin))); // south (-z)
@@ -262,19 +305,20 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 	
 	float t = 0.0f;
 	while (1) {
+		
 		window.processMessages();
 		if (window.keys[VK_ESCAPE]) break;
 		
 		float dt = timer.dt();   // call once per frame: dt() resets the timer
 		t += dt;
+		fpsCounter.update(dt);
 		
 		camera.update(dt,window, colliders);
 		sun.update(window,dt);
-		trex.update(dt);
+		trex.update(dt,&sun);
 		
 		Matrix v = camera.getLookAtMatrix();
 		cbData.VP = p * v;
-		// Example of animating one object: spin the first cube in place
 		core.beginFrame();
 		core.beginRenderPass();
 		sun.upload(&core);
@@ -284,9 +328,10 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 		
 		terrain.draw(&core,&shaders, GroundTexture ,cbData.VP, w, &sun);
 		grass.draw(&core, &shaders, cbData.VP,t, &sun);
-		skybox.draw(&core, &shaders, p,v, &sun);
 		trex.draw(&core, &shaders, cbData.VP, &sun);
-		
+		flowers.draw(&core, &shaders, cbData.VP,&sun);
+		skybox.draw(&core, &shaders, p,v, &sun);
+
 		core.finishFrame();
 	}
 	core.flushGraphicsQueue();

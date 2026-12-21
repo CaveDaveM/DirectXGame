@@ -63,13 +63,11 @@ public:
     
     static float getDistance(const Vec3& a, const Vec3& b)
     {
-        float dx = a.x - b.x;
-        float dy = a.y - b.y;
-        float dz = a.z - b.z;
-        
-        return std::sqrt(dx * dx + dy * dy + dz * dz);
+        float dx = b.x - a.x;
+        float dy = b.y - a.y;
+        float dz = b.z - a.z;
+        return sqrtf(dx * dx + dy * dy + dz * dz);
     }
-
     /*float Max() const { return std::max(x, std::max(y, z)); }
     float Min() const { return std::min(x, std::min(y, z)); }*/
 };
@@ -468,79 +466,4 @@ public:
         mat[8] = 2 * (ac - db);     mat[9] = 2 * (bc + da);     mat[10] = 1 - 2 * (aa + bb);
         return mat;
     }
-};
-
-// ---------------------------------------------------------------------------
-// Shading frame (z-up), built from one vector with Gram-Schmidt
-// ---------------------------------------------------------------------------
-class ShadingFrame
-{
-public:
-    Vec3 u, v, n;
-
-    ShadingFrame(const Vec3& normal)
-    {
-        n = normal.normalize();
-        // Pick an axis that isn't (nearly) parallel to n.
-        // Testing |n.x| is safer than the slide's n != (1,0,0), which fails for n = (-1,0,0).
-        Vec3 helper = (fabsf(n.x) > 0.9f) ? Vec3(0, 1, 0) : Vec3(1, 0, 0);
-        u = Cross(n, helper).normalize();
-        v = Cross(n, u);
-    }
-
-    // World -> local: multiply by F^T (inverse = transpose), i.e. three dot products
-    Vec3 toLocal(const Vec3& w) const { return Vec3(Dot(w, u), Dot(w, v), Dot(w, n)); }
-
-    // Local -> world: multiply by F = [u v n]
-    Vec3 toWorld(const Vec3& l) const { return u * l.x + v * l.y + n * l.z; }
-};
-
-// ---------------------------------------------------------------------------
-// Eigenvectors: covariance matrix + power iteration
-// (A 3x3 stored in the top-left of a Matrix, so mulVec does the 3x3 multiply)
-// ---------------------------------------------------------------------------
-inline Matrix covariance(const std::vector<Vec3>& points)
-{
-    Vec3 mean;
-    for (const Vec3& p : points) mean += p;
-    mean /= (float)points.size();
-
-    Matrix C;
-    for (int i = 0; i < 3; i++)
-        for (int j = 0; j < 3; j++)
-        {
-            float sum = 0;
-            for (const Vec3& p : points)
-                sum += (p.v[i] - mean.v[i]) * (p.v[j] - mean.v[j]);
-            C.a[i][j] = sum / (points.size() - 1);
-        }
-    return C;
-}
-
-// Finds the largest eigenvector and returns its eigenvalue
-inline float powerIteration(const Matrix& A, Vec3& eigenvector, int iterations = 100)
-{
-    Vec3 v = Vec3(1, 1, 1).normalize();   // any starting vector
-    for (int i = 0; i < iterations; i++)
-        v = A.mulVec(v).normalize();
-    eigenvector = v;
-    return Dot(v, A.mulVec(v)) / Dot(v, v);
-}
-
-class Colour
-{
-public:
-    float r, g, b, a;
-
-    Colour() : r(0), g(0), b(0), a(1) {}
-    Colour(float _r, float _g, float _b, float _a = 1.0f) : r(_r), g(_g), b(_b), a(_a) {}
-
-    // Note: Colour(255, 0, 0) with plain ints is ambiguous - cast to unsigned char.
-    Colour(unsigned char _r, unsigned char _g, unsigned char _b, unsigned char _a = 255)
-        : r(_r / 255.0f), g(_g / 255.0f), b(_b / 255.0f), a(_a / 255.0f) {}
-
-    Colour operator+(const Colour& o) const { return Colour(r + o.r, g + o.g, b + o.b, a + o.a); }
-    Colour operator*(const Colour& o) const { return Colour(r * o.r, g * o.g, b * o.b, a * o.a); }
-    Colour operator*(float s) const { return Colour(r * s, g * s, b * s, a * s); }
-    Colour operator/(float s) const { return Colour(r / s, g / s, b / s, a / s); }
 };

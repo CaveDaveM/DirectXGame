@@ -67,6 +67,17 @@ public:
             meshes[i]->draw(core);
         }
     }
+    void drawInstanced(Core* core, ShaderManager* shaders,unsigned int instanceCount,const std::string& shaderName = "StaticModel")
+    {
+        for (int i = 0; i < meshes.size(); i++)
+        {
+            if (textureSlots[i] >= 0)
+            {
+                shaders->updateTexturePS(core, shaderName, "tex", textureSlots[i]);
+            }
+            meshes[i]->drawInstanced(core,instanceCount);
+        }
+    }
 
     ~StaticModel()
     {

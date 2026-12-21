@@ -131,7 +131,7 @@
       <LanguageStandard>stdcpp20</LanguageStandard>
     </ClCompile>
     <Link>
-      <SubSystem>Console</SubSystem>
+      <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
     <Manifest>
@@ -150,6 +150,7 @@
     <ClInclude Include="Character.hpp" />
     <ClInclude Include="Collision.hpp" />
     <ClInclude Include="Core.h" />
+    <ClInclude Include="Flowers.hpp" />
     <ClInclude Include="GamesEngineeringBase.h" />
     <ClInclude Include="GEMLoader.h" />
     <ClInclude Include="Grass.hpp" />
@@ -167,14 +168,19 @@
     <ClInclude Include="Window.hpp" />
   </ItemGroup>
   <ItemGroup>
+    <Content Include="AlphaPixelShader.HLSL" />
     <Content Include="AnimationVertexShader.HLSL" />
+    <Content Include="FlowerVertexShader.HLSL" />
     <Content Include="GrassPixelShader.HLSL" />
     <Content Include="GrassVertexShader.HLSL" />
     <Content Include="Models\acacia_003.gem" />
     <Content Include="Models\Containers.gem" />
+    <Content Include="Models\flower1.gem" />
     <Content Include="Models\Textures\Blue_Base_color_alb.png" />
     <Content Include="Models\Textures\Blue_Base_color_nh.png" />
     <Content Include="Models\Textures\Blue_Base_color_rmax.png" />
+    <Content Include="Models\Textures\flower daisy_ALB.png" />
+    <Content Include="Models\Textures\frond stem_ALB.png" />
     <Content Include="Models\Textures\Green_Base_color_alb.png" />
     <Content Include="Models\Textures\Green_Base_color_nh.png" />
     <Content Include="Models\Textures\Green_Base_color_rmax.png" />

@@ -173,6 +173,7 @@ public:
 		scDesc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT; // FIX: was missing
 		scDesc.BufferCount = 2;
 		scDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
+		scDesc.Flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING;
  
 		IDXGISwapChain1* swapChain1;
 		if (FAILED(factory->CreateSwapChainForHwnd(graphicsQueue, hwnd, &scDesc, NULL, NULL, &swapChain1)))
@@ -391,7 +392,7 @@ public:
 			D3D12_RESOURCE_STATE_PRESENT, getCommandList());
 		runCommandList();
 		graphicsQueueFence[frameIndex].signal(graphicsQueue);
-		swapchain->Present(1, 0);
+		swapchain->Present(0, DXGI_PRESENT_ALLOW_TEARING);
 	}
  
 	void uploadResource(ID3D12Resource* dstResource, const void* data, unsigned int size,

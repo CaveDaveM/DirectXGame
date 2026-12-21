@@ -10,6 +10,7 @@ enum class cState
     Roam,
     Wait,
     Rawr,
+    Chase,
 };
 
 class Character
@@ -25,7 +26,7 @@ public:
     
     float moveCooldown = 5.0f;
     float timePassed = 0.0f;
-    float moveSpeed = 7.5f;
+    float moveSpeed = 6.5f;
     
     std::mt19937 gen;
     cState characterState = cState::Wait;
@@ -86,18 +87,22 @@ public:
         return newLocation;       
     }
     
-    void pickState(float dt)
+    void pickState(float dt, sunCycle sun_cycle)
     {
         Vec3 playerPos = player->getPlayerPosition();
         float dist = Vec3::getDistance(playerPos,currentLocation);
-        
-        if (dist < 10.0f)
+        if (sun_cycle == sunCycle::Night)
         {
-            characterState =  cState::Rawr;
+            characterState = cState::Chase;
+            return;
         }
-        if (dist > 10.0f)
+        if (dist < 25.0f)
         {
-            characterState =  cState::Roam;
+            characterState = cState::Rawr;
+        }
+        else if (dist > 25.0f)
+        {
+            characterState = cState::Roam;
         }
     }
     
@@ -119,10 +124,11 @@ public:
         if (yaw < -PI) yaw += 2.0f * PI;
     }
     
-    void update(float dt)
+    void update(float dt, Light* sun)
     {
+        
         smoothTurnToTarget(dt);
-        pickState(dt);
+        pickState(dt, sun->dayState);
         switch (characterState) {
         case cState::Roam:
             {
@@ -154,6 +160,25 @@ public:
         case cState::Rawr:
             {
                 animInstance.update("roar", dt);
+                break;
+            }
+        case cState::Chase:
+            {
+                animInstance.update("walk", dt);
+
+                targetLocation = player->getPlayerPosition();
+                
+                Vec3 toTarget = targetLocation - currentLocation;
+                toTarget.y = 0.0f;
+                float distance = Vec3::getDistance(currentLocation,targetLocation);
+        
+                if (distance < 0.01f) return;
+
+                Vec3 direction = toTarget / distance;
+                float step = min(moveSpeed * dt, distance);
+                currentLocation += direction * step;
+                currentLocation.y = terrainHeight(currentLocation.x,currentLocation.z);
+                targetYaw = atan2f(direction.x, direction.z);  
                 break;
             }
         }
