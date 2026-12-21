@@ -67,6 +67,7 @@ public:
             meshes[i]->draw(core);
         }
     }
+    // added draw Instance for flowers
     void drawInstanced(Core* core, ShaderManager* shaders,unsigned int instanceCount,const std::string& shaderName = "StaticModel")
     {
         for (int i = 0; i < meshes.size(); i++)

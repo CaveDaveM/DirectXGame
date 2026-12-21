@@ -56,6 +56,7 @@ public:
             sinf(sunAngle) * sinf(tiltAngle));
         //TODO: saturate the sun intensity.
         
+        //day state for anything that needs this 
         dayState = data.sunDir.y < 0 ? sunCycle::Night : sunCycle::Day;
         
         float sunHeight = data.sunDir.y;

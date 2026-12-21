@@ -44,6 +44,7 @@ inline AABB ToWorld(const AABB& local, const Matrix& w)
 
 inline bool Intersects(const AABB& a, const AABB& b)
 {
+    // checking each intersect 
     if (a.max.x < b.min.x || a.min.x > b.max.x)
     {
         return false;

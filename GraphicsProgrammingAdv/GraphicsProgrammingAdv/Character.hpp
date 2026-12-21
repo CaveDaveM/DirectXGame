@@ -5,6 +5,8 @@
 #include "AnimatedModel.hpp"
 #include "Terrain.hpp"
 
+// Animated NPC controlled by a simple state machine: it roams between random
+// points by day, roars when the player is close, and chases the player at night.
 enum class cState
 {
     Roam,
@@ -16,7 +18,7 @@ enum class cState
 class Character
 {
 public:
-    AnimatedModel* character = NULL;
+    AnimatedModel* character = nullptr;
     AnimationInstance animInstance;
     Vec3 currentLocation;
     Vec3 targetLocation;
@@ -87,6 +89,7 @@ public:
         return newLocation;       
     }
     
+    // Chooses the state each frame from the time of day and the distance to the player
     void pickState(float dt, sunCycle sun_cycle)
     {
         Vec3 playerPos = player->getPlayerPosition();
@@ -145,11 +148,13 @@ public:
         
                 if (distance < 0.01f) return;
 
+                // Move towards the target at a fixed speed (clamped so it never overshoots),
+                // keep the feet on the terrain, and face the direction of travel
                 Vec3 direction = toTarget / distance;
                 float step = min(moveSpeed * dt, distance);
                 currentLocation += direction * step;
                 currentLocation.y = terrainHeight(currentLocation.x,currentLocation.z);
-                targetYaw = atan2f(direction.x, direction.z);      
+                targetYaw = atan2f(direction.x, direction.z);
                 break;
             }
         case cState::Wait:
@@ -186,6 +191,8 @@ public:
     
     void draw(Core* core, ShaderManager* shaders,const Matrix& VP, Light* sun)
     {
+        // World matrix = translation * rotation * scale (applied right to left).
+        // +pi because the model faces -Z; 0.01 scales the model from centimetres.
         Matrix w = Matrix();
         w = Matrix::translation(currentLocation) * Matrix::rotateY(yaw + std::numbers::pi) * Matrix::scaling(Vec3(0.01f,0.01f,0.01f));
         

@@ -14,7 +14,7 @@ public:
 	
     std::unordered_map<std::string, ID3D12PipelineState*> psos;
     std::unordered_map<std::string, std::map<std::string, int>> textureBindPoints;
-	
+	// changes pso paramiters to account for skybox
     void createPSO(Core* core, std::string name, ID3DBlob *vs, ID3DBlob *ps,
         D3D12_INPUT_LAYOUT_DESC layout, D3D12_COMPARISON_FUNC depthFunc = D3D12_COMPARISON_FUNC_LESS,
         D3D12_DEPTH_WRITE_MASK depthWrite = D3D12_DEPTH_WRITE_MASK_ALL, BOOL depthClip = TRUE)

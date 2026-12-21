@@ -63,8 +63,8 @@ void Window::processMessages()
 
 void Window::updateMouse(int x, int y)
 {
-/*	mousex = x;
-	mousey = y;*/
+	mousex = x;
+	mousey = y;
 }
 
 void Window::CreateWindoww(int width, int height, const std::string window_name)

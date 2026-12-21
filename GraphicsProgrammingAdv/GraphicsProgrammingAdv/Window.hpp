@@ -12,8 +12,8 @@ public:
 	int height;
 
 	bool keys[256] = {};
-	/*	int mousex;
-		int mousey;*/
+		int mousex;
+		int mousey;
 	bool mouseButtons[3] = {};
 
 	void processMessages();

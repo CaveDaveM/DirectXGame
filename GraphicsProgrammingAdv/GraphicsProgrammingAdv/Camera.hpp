@@ -4,6 +4,8 @@
 #include "Terrain.hpp"
 #include "Window.hpp"
 
+// First-person walking camera: arrow keys look around, WASD moves (Shift to run),
+// the eye height follows the terrain, and AABB collision stops it at obstacles.
 class Camera
 {
 public:
@@ -21,7 +23,8 @@ public:
         if (window.keys[VK_DOWN])  pitch -= turnSpeed * dt;
         pitch = max(-1.5f, min(1.5f, pitch));   // dont look straight up and down
 
-        // Direction vectors from the angles
+        // Direction vectors from the angles (spherical to Cartesian, Y up);
+        // right is perpendicular to both the world up and the view direction
         forward = Vec3(sinf(yaw) * cosf(pitch), sinf(pitch), cosf(yaw) * cosf(pitch));
         right   = Cross(worldUp, forward).normalize();
 
@@ -35,6 +38,8 @@ public:
         if (window.keys['A']) move -= right * speed;
 
         // same collision method as unit 1 assignment
+        // X and Z are tested separately, so if one axis is blocked the other still
+        // moves, letting the player slide along obstacles instead of stopping dead
         Vec3 next = camPos;
         
         next.x += move.x;
@@ -52,6 +57,7 @@ public:
         next.y = terrainHeight(next.x, next.z) + eyeHeight;
         camPos = next;
     }
+    // Box around the player's body: from the feet up to eye level, bodyRadius wide
     AABB getBodyBox(const Vec3 eyeLevel) const
     {
         AABB bodyBox;

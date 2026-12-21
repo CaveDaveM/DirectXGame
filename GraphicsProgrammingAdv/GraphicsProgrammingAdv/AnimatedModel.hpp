@@ -7,6 +7,9 @@
 #include "Shader.hpp"
 #include "Texture.hpp"
 
+// Constant buffer for skinned meshes: world, view-projection and up to 256 bone
+// matrices. Must match the cbuffer in the animated vertex shader byte for byte:
+// (2 + 256) matrices * 64 bytes = 16,512 bytes.
 struct alignas(16) AnimatedMeshCB
 {
     Matrix W;
@@ -24,6 +27,9 @@ public:
     AnimatedMeshCB cbData;
     Animation animation;
 	
+    // Loads a skinned model from a GEM file and copies its meshes, skeleton and
+    // animation sequences into the engine's own types. memcpy is only safe because
+    // the GEMLoader structs have the same memory layout as ours.
     void load(Core* core, const char* filename, TextureManager* textures)
     {
         GEMLoader::GEMModelLoader loader;
@@ -52,6 +58,8 @@ public:
             bone.parentIndex = gemanimation.bones[i].parentIndex;
             animation.skeleton.bones.push_back(bone);
         }
+        // Inverse of the root transform, used in the final bone matrix:
+        // globalInverse * global * offset
         memcpy(&animation.skeleton.globalInverse, &gemanimation.globalInverse, 16 * sizeof(float));
         for (int i = 0; i < gemanimation.animations.size(); i++)
         {
@@ -88,6 +96,8 @@ public:
     void draw(Core* core, ShaderManager* shaders,
         AnimationInstance* instance,const Matrix& W ,const Matrix& VP, Light* sun)
     {
+        // Upload this frame's bone matrices with W and VP, then draw each mesh
+        // with its own albedo texture; skinning itself happens in the vertex shader
         shaders->apply(core, "AnimatedModel");
         cb.beginFrame(core->frameIndex());
         cbData.W = W;

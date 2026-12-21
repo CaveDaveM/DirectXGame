@@ -8,7 +8,7 @@ struct alignas(16) GrassCB
 {
     Matrix VP;
     Vec3 lightDir; float time;
-    float fieldMin[2]; float fieldSize[2];
+    float fieldMin[2]; float fieldSize[2];// field min is that starting size of the field
     float windDir[2]; float windStrength; unsigned int bladesPerRow;
     Vec3 baseColour; float groundHeight;
     Vec3 tipColour; float bladeHeight;
@@ -26,7 +26,6 @@ public:
     void init(Core* core, ShaderManager* shader)
     {
         createBlade(core);
-        
         cb.init(core, sizeof(GrassCB), 2, 1);
         data.fieldMin[0] = -25.0f;
         data.fieldMin[1] = -25.0f;
@@ -38,7 +37,7 @@ public:
         data.windDir[0] = 1.0f;
         data.windDir[1] = 0.3f;
         data.windStrength = 0.25f;
-        data.baseColour = Vec3(0.02f, 0.10f, 0.01f);
+        data.baseColour = Vec3(0.02f, 0.10f, 0.01f);// two different colours to mimic real grass
         data.tipColour = Vec3(0.20f, 0.45f, 0.06f);
     }
     
@@ -51,7 +50,7 @@ public:
         if (len > 0.0f)
         {
             data.windDir[0] /= len;
-            data.windDir[1] /= len;
+            data.windDir[1] /= len; // normilizing wind dir and light dir
         }
         data.lightDir = data.lightDir.normalize();
         
@@ -79,6 +78,7 @@ private:
         std::vector<STATIC_VERTEX> vertices = {};
         for (int i = 0; i < rows; i++)
         {
+            // offsets for the verticies
             float t = (float)i / rows;
             float w = baseHalfWidth * (1.0f - t);
             float z = lean * t * t;

@@ -13,7 +13,7 @@ inline float terrainHeight(float x, float z)
 }
 
 inline Vec3 terrainNormal(float x, float z)
-{
+{ // this function is going to be reused everywhere where the terrain is required
     const float e = 0.01f;
     float heightX = (terrainHeight(x + e, z) - terrainHeight(x - e, z)) / (2.0f * e);
     float heightZ = (terrainHeight(x, z + e) - terrainHeight(x, z - e)) / (2.0f * e);

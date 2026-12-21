@@ -252,8 +252,8 @@ namespace GamesEngineeringBase
 		std::string name;                        // Window name/title
 		unsigned char* image = nullptr;          // Back buffer image data
 		bool keys[256] = {};                     // Keyboard state array
-		int mousex = 0;                          // Mouse X-coordinate
-		int mousey = 0;                          // Mouse Y-coordinate
+		//int mousex = 0;                          // Mouse X-coordinate
+		//int mousey = 0;                          // Mouse Y-coordinate
 		MouseButtonState buttonStates[3] = { MouseUp, MouseUp, MouseUp }; // Mouse button states
 		int mouseWheel = 0;                      // Mouse wheel value
 		unsigned int width = 0;                  // Window width
@@ -263,8 +263,8 @@ namespace GamesEngineeringBase
 		// Updates the internal mouse coordinates
 		void updateMouse(int x, int y)
 		{
-			mousex = x;
-			mousey = y;
+			//mousex = x;
+			//mousey = y;
 		}
 
 #if defined(GEB_PLATFORM_WINDOWS)
@@ -966,13 +966,13 @@ namespace GamesEngineeringBase
 		// Returns the mouse x coordinate
 		int getMouseX() const
 		{
-			return mousex;
+			//return mousex;
 		}
 
 		// Returns the mouse y coordinate
 		int getMouseY() const
 		{
-			return mousey;
+			//return mousey;
 		}
 
 		// Returns the mouse wheel value

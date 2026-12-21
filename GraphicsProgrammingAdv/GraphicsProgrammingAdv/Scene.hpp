@@ -15,7 +15,7 @@ public:
     std::vector<SceneInstance> sceneInstances;
     
     void load(Core* core, const std::string& filename, TextureManager* textures)
-    {
+    {// i made this a while back but never had time to actaully make it work 
         GEMLoader::GEMScene gemScene;
         gemScene.load(filename);
         

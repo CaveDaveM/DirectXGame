@@ -6,7 +6,7 @@
 struct alignas(16) FlowerCB
 {
     Matrix VP;
-    float fieldMin[2]; float fieldSize[2];
+    float fieldMin[2]; float fieldSize[2];// also field min is the start point for the flowers
     float flowerScale; float groundHeight; float baseOffset; float padding;
 }; 
 static_assert(sizeof(FlowerCB) == 96, "FlowerCB size mismatch");
@@ -37,8 +37,8 @@ public:
         
         data.fieldMin[0]  = -25.0f;  
         data.fieldMin[1]  = -25.0f;
-        data.fieldSize[0] =  50.0f;  
-        data.fieldSize[1] =  50.0f;
+        data.fieldSize[0] =  100.0f;  
+        data.fieldSize[1] =  100.0f;
         data.groundHeight = 0.0f;
         data.padding      = 0.0f;
     }

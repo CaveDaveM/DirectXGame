@@ -218,6 +218,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 	cb.init(&core, sizeof(StaticMeshCB), 2, maxObjects);
 	StaticMeshCB cbData;
 
+	// needed different fov for aspect ratio, the game looked wierd for a long time
 	const float aspect = (float)window.width / (float)window.height;
 	const float hFov   = 90.0f * (float)M_PI / 180.0f;
 	const float vFov   = 2.0f * atanf(tanf(hFov * 0.5f) / aspect);
@@ -236,6 +237,12 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 		"StaticVertexShader.HLSL",
 		"StaticPixelShader.HLSL",
 		VertexLayoutCache::getStaticLayout());
+	
+	shaders.load(&core,
+	"StaticAlpha",
+	"StaticVertexShader.HLSL",
+	"AlphaPixelShader.HLSL",
+	VertexLayoutCache::getStaticLayout());
 	
 	shaders.load(&core, 
 		"Grass",
@@ -257,6 +264,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 		"AnimationVertexShader.HLSL",
 		"StaticPixelShader.HLSL",
 		VertexLayoutCache::getAnimatedLayout());
+	// collision
+	std::vector<AABB> colliders;
 
 	
 	//object creation
@@ -273,18 +282,28 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 	Camera camera;
 	camera.load();
 	Flowers flowers;
-	flowers.flowerCount = 20;
+	flowers.flowerCount = 50;
 	flowers.init(&core, &shaders, &textures, "./Models/flower1.gem", 0.05f);
-	flowers.model.textureSlots[0] = textures.load(&core, "./Models/Textures/flower daisy_ALB.png");
 	flowers.model.textureSlots[0] = textures.load(&core, "./Models/Textures/frond stem_ALB.png");
+	flowers.model.textureSlots[1] = textures.load(&core, "./Models/Textures/flower daisy_ALB.png");
 
+	StaticModel acaciaModel;
+	acaciaModel.load(&core, "./Models/acacia.gem", &textures);
+
+	GameObject tree;
+	tree.mesh = &acaciaModel;
+	tree.mesh->textureSlots[0] = textures.load(&core,"./Models/Textures/bark10_ALB.png");
+	tree.mesh->textureSlots[1] = textures.load(&core,"./Models/Textures/acacia branch_ALB.png");
+	Vec3 treePos(25.0f, terrainHeight(25.0f, 25.0f), 25.0f);
+	tree.setTransform(treePos, 0.0f, Vec3(0.05f, 0.05f, 0.05f));
+
+	colliders.push_back(MakeAABB(Vec3(treePos.x, treePos.y + 2.0f, treePos.z + 1.0f),
+								 Vec3(0.7f, 2.0f, 0.7f)));
 	
 	//animation instances
 	Character trex;
 	trex.loadCharacter(&Trex, &camera);
 	
-	// collision
-	std::vector<AABB> colliders;
 	
 	//test of collision
 	colliders.push_back(MakeAABB(Vec3(-25.0f, terrainHeight(-25.0f, -25.0f) + 2.0f, -25.0f),
@@ -313,6 +332,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 		t += dt;
 		fpsCounter.update(dt);
 		
+		// updates 
 		camera.update(dt,window, colliders);
 		sun.update(window,dt);
 		trex.update(dt,&sun);
@@ -330,6 +350,14 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 		grass.draw(&core, &shaders, cbData.VP,t, &sun);
 		trex.draw(&core, &shaders, cbData.VP, &sun);
 		flowers.draw(&core, &shaders, cbData.VP,&sun);
+		
+		shaders.apply(&core, "StaticAlpha");
+		cbData.W = tree.world;
+		D3D12_GPU_VIRTUAL_ADDRESS address = cb.push(&cbData, sizeof(StaticMeshCB));
+		core.getCommandList()->SetGraphicsRootConstantBufferView(0, address);
+		sun.bind(&core);
+		tree.mesh->draw(&core, &shaders, "StaticAlpha");
+		
 		skybox.draw(&core, &shaders, p,v, &sun);
 
 		core.finishFrame();
